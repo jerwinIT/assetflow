@@ -1,0 +1,33 @@
+import { defineConfig, devices } from "@playwright/test";
+
+import { loadTestDatabaseEnv } from "./tests/setup/test-env";
+
+// Fails fast if .env.test.local is missing or points at the dev database.
+const testDb = loadTestDatabaseEnv();
+
+// Port 3100 + reuseExistingServer: false, so E2E never attaches to a dev server on :3000
+// (which would be using the dev database).
+const PORT = 3100;
+const baseURL = `http://localhost:${PORT}`;
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: "list",
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    // Production build, as the Next.js testing guide recommends.
+    command: `npm run build && npm run start -- -p ${PORT}`,
+    url: baseURL,
+    reuseExistingServer: false,
+    timeout: 240_000,
+    // process.env wins over .env in Next.js, so the server uses the TEST database.
+    env: { ...testDb },
+  },
+});

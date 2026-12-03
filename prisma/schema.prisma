@@ -1,0 +1,54 @@
+// AssetFlow schema. Source of truth for the model: docs/data-model.md.
+// Connection URLs are NOT here (Prisma 7): the CLI reads DIRECT_URL via prisma.config.ts,
+// and the app passes DATABASE_URL to the pg driver adapter in src/server/db/client.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/server/db/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum AssetCategory {
+  DOMAIN
+  WEBSITE
+  HOSTING
+  SOCIAL_ACCOUNT
+  OTHER
+}
+
+// Describes the asset's state, not a workflow step. Archiving is NOT a status (see Asset.archivedAt).
+enum AssetStatus {
+  ACTIVE
+  PENDING
+  NEEDS_ATTENTION
+  INACTIVE
+}
+
+enum ActivityAction {
+  CREATED
+  UPDATED
+  ARCHIVED
+}
+
+enum ImportStatus {
+  PREVIEWED
+  CONFIRMED
+  FAILED
+}
+
+// Task 1.2 creates only Organization. User/auth tables (Better Auth CLI) and Membership come in
+// Task 1.3; Asset, AssetActivity, ImportJob follow in their tasks (they all reference User).
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
