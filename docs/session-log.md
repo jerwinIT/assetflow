@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-03 (Task 1.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 1, Task 1.2: scaffold, database, CI |
+| What I completed | Next.js 16.5 app (TS, Tailwind, ESLint, App Router, `src/`), placeholder home page with a DB status line (page → health service → `src/server/db`). Prisma 7.10.1 with `prisma.config.ts` (DIRECT_URL for CLI) and `@prisma/adapter-pg` (DATABASE_URL at runtime); first migration `init` (enums + Organization, RLS enabled). Test DB = separate Supabase project, guarded by `tests/setup/test-env.ts`. Vitest + Playwright with one trivial test each. GitHub Actions: lint, typecheck, unit tests. ESLint guardrail on Prisma imports. `.gitignore` before any env file; `.env.example` names only. |
+| What I tested | `npm run lint`, `npm run typecheck`, `npm test` (1 passed), `npm run build` (succeeds without DB credentials), ESLint guardrail blocks `@/server/db/client` outside `src/server/db`, test-env guard fails clearly when `.env.test.local` is missing and when it points at the dev database (caught a real copy-paste mistake). `npm run db:migrate:test` applied `init` to the test project. `npm run test:e2e` passed (1 test: heading visible and "Database: connected" against the test DB on :3100). `npm run db:migrate` applied `20261203000000_init` to the dev database (session pooler). `npm run dev` home page shows "Database: connected" (pooled URL via adapter-pg). Disabled Next's auto-generated AGENTS.md (`agentRules: false`, `experimental.agentUpgrade: false`). |
+| What is still broken / uncertain | CI not yet run on GitHub (needs secrets `TEST_DATABASE_URL`, `TEST_DIRECT_URL` and a push). Supabase's pooler briefly refused connections from this machine after several failed test-project logins; it cleared on its own. Windows PowerShell blocks `npm.ps1` here: use `npm.cmd` or set the CurrentUser execution policy. |
+| Ideas parked | None |
+| Next exact task | Finish Task 1.2 verification (migrations, E2E, CI run), then Task 1.3: auth and organization boundary |
+
+---
+
 ## 2026-12-03
 
 | Field | Notes |

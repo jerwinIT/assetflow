@@ -81,18 +81,27 @@ A task is done only when:
 
 ## Commands
 <!-- Fill in once the scaffold exists -->
-- Install: `TBD`
-- Dev server: `TBD`
-- Database migrate/generate (Prisma, against the dev database): `TBD`
-- Unit tests: `TBD`
-- E2E tests: `TBD`
-- Lint/typecheck: `TBD`
+Requires Node 24+ and npm. Env setup: copy `.env.example` → `.env` (dev project) and create `.env.test.local` (test project); both gitignored.
+- Install: `npm install` (postinstall runs `prisma generate`)
+- Dev server: `npm run dev` → http://localhost:3000
+- Database migrate (Prisma, against the dev database): `npm run db:migrate` (`prisma migrate dev`; add `-- --name <name>` for a new migration)
+- Apply migrations to the test database: `npm run db:migrate:test` (refuses to run if `.env.test.local` is missing or points at dev)
+- Generate Prisma client: `npm run db:generate`
+- Unit tests: `npm test` (Vitest, single run) / `npm run test:watch`
+- E2E tests: `npm run test:e2e` (Playwright; builds and starts the app on :3100 against the test database). First time: `npx playwright install chromium`
+- Lint/typecheck: `npm run lint` / `npm run typecheck`
+- Production build: `npm run build` then `npm run start`
 
 ## Decisions
 <!-- Record each architecture decision here with a one-line reason -->
 - [x] Backend approach: Next.js server code, no separate backend service (one app to build, deploy, and keep in sync)
 - [x] Database: hosted Supabase PostgreSQL via Prisma only; no local Docker Postgres (faster setup)
-- [ ] Test database approach (separate Supabase project vs CI service container): TBD (decide in Task 1.2)
+- [x] Test database (Task 1.2): a separate Supabase project (`assetflow-test`). Locally its URLs live in `.env.test.local`; in CI they come from GitHub secrets `TEST_DATABASE_URL` / `TEST_DIRECT_URL`. Test tooling loads only that file via `tests/setup/test-env.ts` (not Next.js's env chain, which falls back to `.env` under `NODE_ENV=test`) and throws if it is missing or points at the dev database. Playwright uses port 3100 with `reuseExistingServer: false` so it never reuses a dev server. (Same Postgres/pooler behavior as dev; no Docker.)
+- [x] Env files (Task 1.2): `.env` = dev only (`DATABASE_URL` transaction pooler for the app, `DIRECT_URL` session pooler for migrations). Next.js loads it automatically; the Prisma 7 CLI loads nothing itself, so `prisma.config.ts` imports `dotenv/config`. Already-set variables win, which is how `db:migrate:test` (`dotenv-cli`) and CI target the test database.
+- [x] Prisma 7 setup (Task 1.2): pinned to 7.10.1 (npm's `latest` tag for `prisma` pointed at an 8.0 RC). Per the v7 docs, connection URLs are not in `schema.prisma` and `directUrl` no longer exists: the CLI uses `datasource.url = DIRECT_URL` in `prisma.config.ts`; the app passes `DATABASE_URL` to the required `@prisma/adapter-pg` driver adapter in `src/server/db/client.ts`. Generator `prisma-client`, output `src/server/db/generated/prisma` (gitignored, regenerated on install). Package is ESM (`"type": "module"`, as the Prisma 7 docs recommend). npm 11 install-script approvals (`allowScripts`) granted only to `prisma` and `@prisma/engines` (they fetch the migration engine).
+- [x] First migration (Task 1.2): enums + `Organization` only. User/auth tables (Better Auth CLI) and Membership come in Task 1.3; Asset, AssetActivity, ImportJob in their tasks, since all reference User.
+- [x] Supabase Data API protection (Task 1.2): "Enable Data API" must be turned off in both Supabase projects (dashboard setting, done by the owner) before any migration is applied, plus RLS enabled with no policies on every table as a backstop (Prisma connects as the table owner, which bypasses RLS). Each new table's migration must add `ENABLE ROW LEVEL SECURITY`.
+- [x] Tooling (Task 1.2): Next.js 16.5 (`next.config.ts` sets `agentRules: false` and `experimental.agentUpgrade: false` so `next dev` doesn't generate an AGENTS.md: project instructions stay in this file; `next lint` no longer exists; `lint` runs `eslint`; `typecheck` runs `next typegen` first so Next's generated route types exist). Vitest in the Node environment, using Vite's native `resolve.tsconfigPaths` (no plugin). ESLint `no-restricted-imports` blocks the Prisma client outside `src/server/db/**`. CI (GitHub Actions): lint, typecheck, unit tests on push to main and on PRs.
 - [x] Server Actions vs Route Handlers (Task 1.1): Server Actions for UI mutations (asset create/edit/archive, CSV import confirm). Route Handlers only where an HTTP endpoint is needed: the CSV upload/preview, plus the auth library's own handler. Server Components read via the service layer, never via Prisma directly. Every entry point does: `requireOrgContext()` → zod parse → permission check → service call. (Less boilerplate for forms; the upload gets an explicit size limit and is easy to test.)
 - [x] Layering (Task 1.1): `src/app` (thin) → `src/server/services` (business rules, transactions, activity writes) → `src/server/db/repositories` (org-scoped Prisma). All `src/server/**` modules import `server-only`. (Keeps business logic out of components and routes.)
 - [x] Organization scoping (Task 1.1): repositories are built from an `OrgContext` `{ userId, organizationId, role }` that only `requireOrgContext()` (session → membership) can produce; they add `organizationId` to every where/create. `organizationId` never comes from client input. Only `src/server/db/**` may import the Prisma client (enforced with ESLint `no-restricted-imports`). AssetActivity references Asset via a composite FK `(assetId, organizationId)`. Cross-org links the DB can't enforce (assignee, import job) are checked in services. Each repository has a cross-org test. (One central mechanism, not remembered per endpoint.)

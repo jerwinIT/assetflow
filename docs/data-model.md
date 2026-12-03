@@ -2,6 +2,8 @@
 
 Source of truth for the schema built in Tasks 1.2 and 1.3. This is a **draft**: field names and relations are agreed, but exact Prisma syntax, the datasource/connection config (pooled vs direct URL), and the auth tables must be checked against the installed Prisma and Better Auth versions when the schema is written. Any change from this draft is recorded in `CLAUDE.md` → Decisions.
 
+**Task 1.2 status:** `prisma/schema.prisma` exists with all enums and `Organization` (first migration). Per Prisma 7, the datasource has no `url`: the CLI reads `DIRECT_URL` from `prisma.config.ts`, and the app passes `DATABASE_URL` to `@prisma/adapter-pg` (see `CLAUDE.md` → Decisions). Remaining models are added in Task 1.3 onward; every new table's migration also enables RLS (no policies).
+
 ## MVP traceability
 
 | Model | MVP item (CLAUDE.md) |
