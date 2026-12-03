@@ -9,6 +9,8 @@ Use synthetic data and fictional company names only. Never use employer or custo
 
 Full reference: `docs/playbook.md`. Parking Lot: `docs/parking-lot.md`. Session notes: `docs/session-log.md`.
 
+**Source of truth for Tasks 1.2 and 1.3:** `docs/architecture.md` (folder structure, code layers, organizationId scoping, onboarding) and `docs/data-model.md` (draft Prisma schema and data rules). The Decisions section below summarizes them; if they ever disagree, stop and ask.
+
 ## Working rules (mandatory)
 - Work on ONE task at a time. Do not add features, change architecture, or add dependencies unless the current task requires it.
 - Before changing anything, inspect the relevant existing code and follow its conventions.
@@ -90,9 +92,17 @@ A task is done only when:
 <!-- Record each architecture decision here with a one-line reason -->
 - [x] Backend approach: Next.js server code, no separate backend service (one app to build, deploy, and keep in sync)
 - [x] Database: hosted Supabase PostgreSQL via Prisma only; no local Docker Postgres (faster setup)
-- [ ] Test database approach (separate Supabase project vs CI service container): TBD
-- [ ] Server Actions vs Route Handlers convention: TBD
-- [ ] Auth library: TBD
+- [ ] Test database approach (separate Supabase project vs CI service container): TBD (decide in Task 1.2)
+- [x] Server Actions vs Route Handlers (Task 1.1): Server Actions for UI mutations (asset create/edit/archive, CSV import confirm). Route Handlers only where an HTTP endpoint is needed: the CSV upload/preview, plus the auth library's own handler. Server Components read via the service layer, never via Prisma directly. Every entry point does: `requireOrgContext()` → zod parse → permission check → service call. (Less boilerplate for forms; the upload gets an explicit size limit and is easy to test.)
+- [x] Layering (Task 1.1): `src/app` (thin) → `src/server/services` (business rules, transactions, activity writes) → `src/server/db/repositories` (org-scoped Prisma). All `src/server/**` modules import `server-only`. (Keeps business logic out of components and routes.)
+- [x] Organization scoping (Task 1.1): repositories are built from an `OrgContext` `{ userId, organizationId, role }` that only `requireOrgContext()` (session → membership) can produce; they add `organizationId` to every where/create. `organizationId` never comes from client input. Only `src/server/db/**` may import the Prisma client (enforced with ESLint `no-restricted-imports`). AssetActivity references Asset via a composite FK `(assetId, organizationId)`. Cross-org links the DB can't enforce (assignee, import job) are checked in services. Each repository has a cross-org test. (One central mechanism, not remembered per endpoint.)
+- [x] Auth library (Task 1.1): Better Auth, email/password only; no social logins, no email verification for the MVP. Better Auth handles identity and sessions only; our own Organization/Membership models and `permissions.ts` own authorization and isolation. Do not use Better Auth's organization plugin unless a clear benefit is shown and recorded here. Verify every Better Auth API/config against its current official docs for the installed Next.js and Prisma versions. (Auth.js is now maintained by the Better Auth team, which recommends Better Auth for new projects; Credentials in Auth.js requires JWT sessions.)
+- [x] Workspace onboarding (Task 1.1): sign-up creates the User only; a user with no membership is sent to `/onboarding`, which creates the Organization and an ADMIN Membership in one transaction. One active organization per user for the MVP; no invitations (multi-member orgs come from seed data).
+- [x] Roles (Task 1.1, final details in Task 2.4): `ADMIN`, `MEMBER`. Both can view, create, and edit assets. Only ADMIN can archive and import. The user who creates an organization becomes its ADMIN.
+- [x] Assignee (Task 1.1): one nullable `assigneeId` = the responsible person, who must be a member of the same organization (checked in the service). Unassigned assets are allowed.
+- [x] Categories and statuses (Task 1.1): fixed Prisma enums. Category: `DOMAIN`, `WEBSITE`, `HOSTING`, `SOCIAL_ACCOUNT`, `OTHER`. Status describes the asset's state, not a workflow step: `ACTIVE`, `PENDING` (not yet live), `NEEDS_ATTENTION`, `INACTIVE`. Archiving is separate (`archivedAt`), so the last status is kept; archived assets are hidden by default and excluded from dashboard counts.
+- [x] Domain uniqueness (Task 1.1): unique per organization, including archived assets (`@@unique([organizationId, domain])`). Normalize before saving and comparing: lowercase, strip protocol, leading `www.`, and trailing slash. An empty domain is stored as null and is never a duplicate. If the conflict is with an archived asset, the error says so. CSV import (Task 3.3) uses the same rule: a row whose normalized domain already exists in the org (archived or not) is flagged and not imported.
+- [x] Data model (Task 1.1): Organization, User (+ auth tables generated by Better Auth's CLI), Membership (role, unique per user+org), Asset, AssetActivity (CREATED/UPDATED/ARCHIVED, `changes` JSON, optional `importJobId`), ImportJob (PREVIEWED/CONFIRMED/FAILED, validated rows and errors stored as JSON, confirmed by/at). Full draft in `docs/data-model.md`; the schema itself is written in Task 1.2/1.3.
 - [ ] Hosting provider: TBD
 
 ## Conventions
