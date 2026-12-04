@@ -1,6 +1,9 @@
 import "server-only";
 
+import type { OrgContext } from "@/server/context";
+
 import { db } from "../client";
+import type { DbClient } from "../transaction";
 
 // Identity lookups that run BEFORE an OrgContext exists (they are how one is built), so they are
 // keyed by the signed-in user's id, never by an organizationId from the client.
@@ -28,4 +31,24 @@ export async function createOrganizationWithAdmin(userId: string, name: string) 
       select: { id: true, name: true },
     });
   });
+}
+
+// Members of the CURRENT organization only (ctx), for assignee choices and the service's
+// "assignee must belong to this organization" check.
+export function orgMembersRepo(ctx: OrgContext, client: DbClient = db) {
+  const scope = { organizationId: ctx.organizationId };
+
+  return {
+    list: async () => {
+      const memberships = await client.membership.findMany({
+        where: scope,
+        select: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: [{ user: { name: "asc" } }, { userId: "asc" }],
+      });
+      return memberships.map((m) => m.user);
+    },
+
+    isMember: async (userId: string) =>
+      (await client.membership.findFirst({ where: { userId, ...scope }, select: { id: true } })) !== null,
+  };
 }

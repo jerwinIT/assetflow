@@ -18,9 +18,19 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-8">
-        <Link href="/dashboard" className="font-mono text-sm text-foreground">
-          AssetFlow
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link href="/dashboard" className="font-mono text-sm text-foreground">
+            AssetFlow
+          </Link>
+          <nav aria-label="Main" className="flex items-center gap-4 text-sm">
+            <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+              Dashboard
+            </Link>
+            <Link href="/assets" className="text-muted-foreground hover:text-foreground">
+              Assets
+            </Link>
+          </nav>
+        </div>
         <Suspense fallback={<div className="h-10 w-48 rounded-md bg-raised" aria-hidden="true" />}>
           <WorkspaceHeader />
         </Suspense>

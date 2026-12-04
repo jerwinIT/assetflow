@@ -33,3 +33,21 @@ export function logServerError(where: string, error: unknown) {
   const code = (error as { code?: unknown } | null)?.code;
   console.error(`[${where}] ${name}${code ? ` (${String(code)})` : ""}`);
 }
+
+// What services return for expected failures (not found, not allowed, invalid input), so Server
+// Actions can show a plain message without try/catch. Unexpected errors are still thrown.
+export type ServiceFailure = {
+  ok: false;
+  code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "VALIDATION";
+  message: string;
+  fieldErrors?: Record<string, string>;
+};
+export type ServiceResult<T> = { ok: true; data: T } | ServiceFailure;
+
+export const ok = <T>(data: T): ServiceResult<T> => ({ ok: true, data });
+
+export const fail = (
+  code: ServiceFailure["code"],
+  message: string,
+  fieldErrors?: Record<string, string>,
+): ServiceFailure => ({ ok: false, code, message, ...(fieldErrors ? { fieldErrors } : {}) });
