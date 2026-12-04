@@ -18,6 +18,13 @@ async function signUpWithWorkspace(page: Page, label: string) {
   return unique;
 }
 
+// Category / Status / Assignee are shadcn (Radix) selects: a labelled button that opens a listbox.
+async function choose(page: Page, label: string, option: string) {
+  await page.getByLabel(label).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await expect(page.getByLabel(label)).toHaveText(option);
+}
+
 test("create, view, edit and archive an asset", async ({ page }) => {
   const unique = await signUpWithWorkspace(page, "assets");
   const domain = `northwind-${unique}.example`;
@@ -41,8 +48,8 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   // Create
   await page.getByLabel("Name").fill("Northwind main site");
   await page.getByLabel("Domain").fill(`https://www.${domain}/`);
-  await page.getByLabel("Category").selectOption({ label: "Website" });
-  await page.getByLabel("Assignee").selectOption({ label: `Ada Demo (e2e-assets-${unique}@assetflow.test)` });
+  await choose(page, "Category", "Website");
+  await choose(page, "Assignee", "Ada Demo");
   await page.getByLabel("Notes").fill("Main marketing site.");
   await page.getByRole("button", { name: "Create asset" }).click();
 
@@ -51,11 +58,15 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByTestId("asset-name")).toHaveText("Northwind main site");
   await expect(page.getByText(domain, { exact: true })).toBeVisible(); // normalized
   await expect(page.getByText("Main marketing site.")).toBeVisible();
+  // Select values were posted: category and assignee are saved
+  await expect(page.getByText("Website").first()).toBeVisible();
+  await expect(page.getByText(`e2e-assets-${unique}@assetflow.test`)).toBeVisible();
 
   // Edit
   await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByLabel("Name")).toHaveValue("Northwind main site");
-  await page.getByLabel("Status").selectOption({ label: "Needs attention" });
+  await expect(page.getByLabel("Status")).toHaveText("Active");
+  await choose(page, "Status", "Needs attention");
   await page.getByLabel("Name").fill("Northwind website");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("saved-banner")).toHaveText("Changes saved.");
@@ -89,14 +100,14 @@ test("a duplicate domain is rejected with a clear message", async ({ page }) => 
     await page.goto("/assets/new");
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Domain").fill(domain);
-    await page.getByLabel("Category").selectOption({ label: "Domain" });
+    await choose(page, "Category", "Domain");
     await page.getByRole("button", { name: "Create asset" }).click();
     if (name === "First") await expect(page).toHaveURL(/\?saved=created$/);
   }
 
   await expect(page).toHaveURL(/\/assets\/new$/);
   await expect(page.getByText("Another asset in this workspace already uses this domain.")).toBeVisible();
-  await expect(page.getByLabel("Category")).toHaveValue("DOMAIN"); // kept after the failed submit
+  await expect(page.getByLabel("Category")).toHaveText("Domain"); // kept after the failed submit
 });
 
 test("an unknown asset id shows not found", async ({ page }) => {
