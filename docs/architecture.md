@@ -19,7 +19,7 @@ assetflow/
 │  │  │  ├─ assets/                # list; new/; [assetId]/ (detail + history); [assetId]/edit/
 │  │  │  └─ import/                # upload → preview → confirm
 │  │  └─ api/
-│  │     ├─ auth/[...all]/route.ts # Better Auth's handler (path to confirm in its docs)
+│  │     ├─ auth/[...all]/route.ts # Better Auth's handler (path confirmed, Task 1.3)
 │  │     └─ imports/route.ts       # CSV upload + preview (the only app Route Handler)
 │  ├─ components/
 │  │  ├─ ui/                       # shadcn/ui
@@ -31,7 +31,7 @@ assetflow/
 │     ├─ db/
 │     │  ├─ client.ts              # Prisma client singleton: the only place it is created
 │     │  └─ repositories/          # asset.repo.ts, activity.repo.ts, import.repo.ts, dashboard.repo.ts
-│     ├─ auth/                     # Better Auth config, getSession()
+│     ├─ auth/                     # Better Auth config (auth.ts), getSessionUser() (session.ts)
 │     ├─ context.ts                # requireOrgContext() → OrgContext
 │     ├─ permissions.ts            # can(ctx, action)
 │     ├─ errors.ts                 # NotFound / Forbidden / Validation → user-readable messages
@@ -126,6 +126,8 @@ Separately, the Supabase Data API protection in `CLAUDE.md` must be confirmed an
 - Better Auth handles identity and sessions only. Authorization and isolation live in our Organization/Membership models, `context.ts`, and `permissions.ts`.
 - Better Auth's organization plugin is not used unless a clear benefit is shown and recorded in `CLAUDE.md`.
 - Its tables (session, account, verification) are generated with its CLI, not hand-written.
+- **As built (Task 1.3):** forms post to Server Actions that call `auth.api.signUpEmail` / `signInEmail` / `signOut`; the `nextCookies()` plugin sets the cookie. `src/server/auth/session.ts` → `getSessionUser()` validates the session against the database once per request. `src/proxy.ts` only checks that a session cookie exists (fast redirect for `/dashboard`, `/assets`, `/import`, `/onboarding`); it never replaces the server-side check.
+- **Cache Components:** `cacheComponents` is on, so every component that reads the session sits behind `<Suspense>`. The `(app)` layout has no top-level await: its header and each page call `requireOrgContext()` inside their own boundary.
 
 ## Onboarding flow
 

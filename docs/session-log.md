@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-04 (Task 1.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 1, Task 1.3: auth and organization boundary |
+| What I completed | Better Auth 1.7.29 (email/password) with Prisma; migration `auth_membership_asset` (Better Auth tables, Membership, Asset; RLS on every new table). `requireOrgContext()` / `requireUser()`, org-scoped repositories (`assetRepo`, `organizationRepo`), onboarding service (org + ADMIN membership in one transaction). Server Actions for sign-up/in/out and create-workspace with zod validation and plain error messages. Pages: `/sign-in`, `/sign-up`, `/onboarding`, `/dashboard` (placeholder), each with pending, error and loading (Suspense skeleton) states plus `error.tsx` boundaries. `src/proxy.ts` cookie pre-check. Asset table + repository moved forward from Milestone 2 (approved Option A) for the cross-org test. `.gitattributes` keeps migration SQL as LF. |
+| What I tested | `npm run lint`, `npm run typecheck`, `npm test` (19 passed: unit + `db` project against the test DB, incl. cross-org read/list/update/forged-organizationId tests). Mutation check: removing the org filter from `findById`/`update` made 2 isolation tests fail. `npm run test:e2e` (7 passed: redirect when signed out, sign-up → onboarding → dashboard → sign-out → sign-in, validation errors, duplicate email, wrong password, two users in two workspaces, smoke). Manual run in the browser on `npm run dev`. |
+| What is still broken / uncertain | Dev DB was reset (empty, approved) because the recorded checksum of `init` matched no committed version of the file. CI not yet run with the new `prisma migrate deploy` step. E2E users accumulate in the test DB (`e2e-…@assetflow.test`); Vitest cleans up its own rows. Sign-up reveals whether an email is registered (accepted for the MVP). Better Auth's rate limit is in-memory and production-only. `npm audit` reports 3 high findings in `effect` via the Prisma CLI (dev tooling, pre-existing; fix would downgrade Prisma). Onboarding's "one org per user" check is not race-proof against two simultaneous submits. |
+| Ideas parked | None |
+| Next exact task | Review and merge Task 1.3, confirm CI passes, then Task 1.4 (optional early deploy) or Milestone 2 |
+
+---
+
 ## 2026-12-03 (Task 1.2)
 
 | Field | Notes |
