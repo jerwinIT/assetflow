@@ -10,10 +10,11 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 | --- | --- |
 | Milestone / task | Milestone 1, Task 1.4 (optional): early deploy |
 | What I completed | Hosting decided: Vercel, production deploys from `main` only, separate Supabase project `assetflow-prod`. `vercel.json` (deploy only `main`, `prisma migrate deploy && next build`, region `iad1`). Public `GET /api/health` (200 ok / 503 error, no details) reusing the existing `getDatabaseStatus()` (`src/server/services/health.service.ts`), plus a db test for `checkDatabaseConnection()`. |
-| What I tested | See the Task 1.4 PR: lint, typecheck, `npm test`, `npm run build` locally. Deployed checks pending until the owner creates the Supabase prod project and the Vercel project. |
-| What is still broken / uncertain | Not deployed yet (owner steps). Vercel picks the Node version from `engines` (`>=24` → latest, currently 26.x) while CI uses 24. Public sign-up is open on the demo URL (parked item). Migrations run in the Vercel build, so a build that fails after migrating leaves the DB ahead of the code. |
+| What I tested | Locally: lint, typecheck, `npm test` (20 passed), `npm run build`. Deployed to https://assetflow-alpha-inky.vercel.app: the Vercel build applied both migrations to `assetflow-prod`; `/api/health` 200 ok (`no-store`); signed-out `/dashboard` redirects to `/sign-in`; `/api/auth/get-session` 200; no console errors. Owner ran sign-up → onboarding → dashboard → sign-out → sign-in on the live site: works. |
+| Lessons from the deploy | (1) The first build failed with Prisma P1001 ("can't reach database"): the prod password contained `@` and `*`, which break a connection URL unless URL-encoded. Use letters and numbers only in Supabase DB passwords. (2) `BETTER_AUTH_URL` must be the project's actual assigned domain (`assetflow-alpha-inky.vercel.app`), not a guessed `assetflow.vercel.app`. (3) The local terminal is Git Bash: set a one-off env var as `VAR='…' command`, not PowerShell's `$env:VAR = …`, or the command silently falls back to `.env` (dev). (4) The prod password was shown in a screenshot, so it was reset and both Vercel URLs updated. |
+| What is still broken / uncertain | Vercel picks the Node version from `engines` (`>=24` → latest, currently 26.x) while CI uses 24. Public sign-up is open on the demo URL (parked item). Migrations run in the Vercel build, so a build that fails after migrating leaves the DB ahead of the code. |
 | Ideas parked | None |
-| Next exact task | Owner: create `assetflow-prod` (Data API off), Vercel project + env vars; then verify the deployed app, then Milestone 2 |
+| Next exact task | Milestone 2 (asset CRUD) |
 
 ---
 
