@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-04 (Task 1.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 1, Task 1.4 (optional): early deploy |
+| What I completed | Hosting decided: Vercel, production deploys from `main` only, separate Supabase project `assetflow-prod`. `vercel.json` (deploy only `main`, `prisma migrate deploy && next build`, region `iad1`). Public `GET /api/health` (200 ok / 503 error, no details) reusing the existing `getDatabaseStatus()` (`src/server/services/health.service.ts`), plus a db test for `checkDatabaseConnection()`. |
+| What I tested | See the Task 1.4 PR: lint, typecheck, `npm test`, `npm run build` locally. Deployed checks pending until the owner creates the Supabase prod project and the Vercel project. |
+| What is still broken / uncertain | Not deployed yet (owner steps). Vercel picks the Node version from `engines` (`>=24` → latest, currently 26.x) while CI uses 24. Public sign-up is open on the demo URL (parked item). Migrations run in the Vercel build, so a build that fails after migrating leaves the DB ahead of the code. |
+| Ideas parked | None |
+| Next exact task | Owner: create `assetflow-prod` (Data API off), Vercel project + env vars; then verify the deployed app, then Milestone 2 |
+
+---
+
 ## 2026-12-04 (Task 1.3)
 
 | Field | Notes |
