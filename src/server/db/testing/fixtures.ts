@@ -38,9 +38,22 @@ export async function createOrgWithMember(
   return { userId: user.id, organizationId: organization.id, role };
 }
 
+// Adds an existing org's second member (multi-member orgs come from seed data in the MVP).
+export async function addMember(
+  tag: string,
+  label: string,
+  ctx: OrgContext,
+  role: Role = "MEMBER",
+): Promise<OrgContext> {
+  const user = await createUser(tag, label);
+  await db.membership.create({ data: { userId: user.id, organizationId: ctx.organizationId, role } });
+  return { userId: user.id, organizationId: ctx.organizationId, role };
+}
+
 export async function cleanupRun(tag: string) {
   const users = { id: { startsWith: `${tag}-` } };
   const orgs = { name: { startsWith: `${tag} ` } };
+  await db.assetActivity.deleteMany({ where: { organization: orgs } });
   await db.asset.deleteMany({ where: { organization: orgs } });
   await db.organization.deleteMany({ where: orgs }); // memberships cascade
   await db.user.deleteMany({ where: users }); // sessions/accounts cascade

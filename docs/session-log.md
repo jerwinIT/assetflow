@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-04 (Task 2.1)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 2, Task 2.1: asset CRUD with audit entries |
+| What I completed | Migration `asset_activity` (AssetActivity with composite FK to Asset, RLS on; `importJobId` deferred to ImportJob). `runInTransaction()` + repositories that accept a transaction client; `activityRepo`, `orgMembersRepo`, `assetRepo.findByDomain/findDetailById/archive`. `permissions.ts` (`can()`; only ADMIN archives). `asset.service.ts`: create/update/archive each write their activity in the same transaction; assignee must be an org member; domain unique per org incl. archived (clear message, P2002 as race guard); archived assets read-only; no-op edits write nothing. Client-safe zod schema + `normalizeDomain()`. Server Actions in `src/actions/asset.actions.ts`. Pages `/assets` (minimal active list), `/assets/new`, `/assets/[assetId]` (detail, success banner, archived notice), `/assets/[assetId]/edit`, not-found. shadcn `textarea` + `alert-dialog` (restyled to tokens); native select field. Header nav links. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 58 passed (11 files), incl. new unit tests (domain normalization, schema messages, change diff, permissions) and db tests (activity per create/edit/archive, cross-org view/edit/archive refused, cross-org assignee refused, MEMBER can't archive, archived hidden from list and read-only, duplicate/archived-duplicate domain messages, rollback when the activity write fails, activity composite FK rejects cross-org). `npm run test:e2e`: 11 passed (new: full create → edit → archive journey, validation messages, duplicate domain, not-found, signed-out redirect). Manual check on `npm run dev`: empty state, field errors, create, detail, archive dialog, 375px width (table scrolls in its container, no page scroll), no console errors. |
+| What is still broken / uncertain | The dev Supabase project was briefly unreachable (P1001) at the start, then came back; the migration was applied to test first, then dev. Prod gets it on the next `main` deploy (`migrate deploy`). Role-based UI hiding beyond the Archive button and full permission tests are Task 2.4. The `/assets` list is a placeholder for Task 2.2. |
+| Ideas parked | None |
+| Next exact task | Task 2.2: asset list with search, filter, sort, pagination (plan first) |
+
+---
+
 ## 2026-12-04 (Task 1.4)
 
 | Field | Notes |

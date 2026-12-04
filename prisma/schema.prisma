@@ -44,8 +44,7 @@ enum ImportStatus {
   FAILED
 }
 
-// Asset was moved forward to Task 1.3 (repository only) so the cross-org test has data to
-// read and modify. AssetActivity and ImportJob follow in their tasks.
+// Asset was moved forward to Task 1.3 (repository only); AssetActivity added in Task 2.1.
 model Organization {
   id        String   @id @default(cuid())
   name      String
@@ -54,6 +53,7 @@ model Organization {
 
   memberships Membership[]
   assets      Asset[]
+  activities  AssetActivity[]
 }
 
 model Membership {
@@ -87,8 +87,9 @@ model Asset {
   organization Organization @relation(fields: [organizationId], references: [id])
   assignee     User?        @relation("AssetAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   createdBy    User         @relation("AssetCreatedBy", fields: [createdById], references: [id])
+  activities   AssetActivity[]
 
-  @@unique([id, organizationId]) // target of AssetActivity's composite FK (later task)
+  @@unique([id, organizationId]) // target of AssetActivity's composite FK
   @@unique([organizationId, domain]) // unique per org, archived included; NULLs never conflict
   @@index([organizationId, archivedAt, updatedAt])
   @@index([organizationId, status])
@@ -114,6 +115,7 @@ model User {
   memberships    Membership[]
   assignedAssets Asset[]      @relation("AssetAssignee")
   createdAssets  Asset[]      @relation("AssetCreatedBy")
+  activities     AssetActivity[]
 
   @@unique([email])
   @@map("user")
@@ -165,4 +167,23 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// Audit log for asset changes (Task 2.1). Written in the same transaction as the change.
+// importJobId arrives with ImportJob (CSV import task).
+model AssetActivity {
+  id             String         @id @default(cuid())
+  organizationId String
+  assetId        String
+  actorId        String
+  action         ActivityAction
+  changes        Json? // UPDATED: { field: { from, to } }; CREATED: snapshot of initial values
+  createdAt      DateTime       @default(now())
+
+  // Composite FK: the database rejects an activity that points at another organization's asset.
+  asset        Asset        @relation(fields: [assetId, organizationId], references: [id, organizationId])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  actor        User         @relation(fields: [actorId], references: [id])
+
+  @@index([organizationId, assetId, createdAt])
 }

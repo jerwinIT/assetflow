@@ -1,0 +1,40 @@
+import "server-only";
+
+import type { OrgContext } from "@/server/context";
+
+import { db } from "../client";
+import type { ActivityAction } from "../generated/prisma/enums";
+import type { DbClient } from "../transaction";
+
+// JSON stored in AssetActivity.changes. CREATED: snapshot of the initial values.
+// UPDATED: { field: { from, to } } for the fields that changed. ARCHIVED: none.
+export type ActivityChanges =
+  | Record<string, string | null>
+  | Record<string, { from: string | null; to: string | null }>;
+
+export type ActivityCreateData = {
+  assetId: string;
+  action: ActivityAction;
+  changes?: ActivityChanges;
+};
+
+// Organization-scoped activity log. organizationId and actorId come from ctx only. The composite
+// FK (assetId, organizationId) makes the database reject an activity for another org's asset.
+// Writes always run inside the service's transaction (pass the Tx as `client`).
+export function activityRepo(ctx: OrgContext, client: DbClient = db) {
+  const scope = { organizationId: ctx.organizationId };
+
+  return {
+    create: ({ assetId, action, changes }: ActivityCreateData) =>
+      client.assetActivity.create({
+        data: { assetId, action, changes, actorId: ctx.userId, ...scope },
+      }),
+
+    // Oldest first. The history UI (Task 2.3) builds on this.
+    listForAsset: (assetId: string) =>
+      client.assetActivity.findMany({
+        where: { assetId, ...scope },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+  };
+}
