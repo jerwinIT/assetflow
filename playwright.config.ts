@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { defineConfig, devices } from "@playwright/test";
 
 import { loadTestDatabaseEnv } from "./tests/setup/test-env";
@@ -28,6 +30,12 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 240_000,
     // process.env wins over .env in Next.js, so the server uses the TEST database.
-    env: { ...testDb },
+    // Better Auth gets this server's own origin and a throwaway secret generated per run
+    // (sessions only need to live for one test run; no secret is stored in files).
+    env: {
+      ...testDb,
+      BETTER_AUTH_URL: baseURL,
+      BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
+    },
   },
 });

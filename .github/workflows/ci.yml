@@ -26,6 +26,12 @@ jobs:
 
       - run: npm run typecheck
 
+      # The `db` Vitest project needs the current tables in the TEST database. Migrations only
+      # (Prisma Migrate), never a reset. CI never sees the dev database.
+      - run: npx prisma migrate deploy
+        env:
+          DIRECT_URL: ${{ secrets.TEST_DIRECT_URL }}
+
       # Unit tests only ever see the TEST database (separate Supabase project).
       # Values live in GitHub repository secrets, never in files.
       - run: npm test
