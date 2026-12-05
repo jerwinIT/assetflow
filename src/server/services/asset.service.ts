@@ -2,6 +2,7 @@ import "server-only";
 
 import type { AssetCategoryValue, AssetStatusValue } from "@/lib/assets";
 import type { AssetInput } from "@/lib/validation/asset";
+import { ASSET_LIST_PAGE_SIZE, type AssetListQuery } from "@/lib/validation/asset-list";
 import type { OrgContext } from "@/server/context";
 import { activityRepo } from "@/server/db/repositories/activity.repo";
 import { assetRepo } from "@/server/db/repositories/asset.repo";
@@ -43,10 +44,15 @@ export const MESSAGES = {
 
 // --- Reads -------------------------------------------------------------------------------------
 
-export async function listActiveAssets(ctx: OrgContext) {
-  if (!can(ctx, "asset:view")) return [];
-  return assetRepo(ctx).list();
+// Asset list page (Task 2.2): active assets only (archived are hidden from list views).
+export async function listAssets(ctx: OrgContext, query: AssetListQuery) {
+  const pageSize = ASSET_LIST_PAGE_SIZE;
+  if (!can(ctx, "asset:view")) return { items: [], total: 0, page: query.page, pageSize, pageCount: 0 };
+  const { items, total } = await assetRepo(ctx).list(query);
+  return { items, total, page: query.page, pageSize, pageCount: Math.ceil(total / pageSize) };
 }
+
+export type AssetListPage = Awaited<ReturnType<typeof listAssets>>;
 
 export async function getAssetDetail(ctx: OrgContext, id: string) {
   if (!can(ctx, "asset:view")) return null;

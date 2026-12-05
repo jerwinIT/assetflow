@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-05 (Task 2.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 2, Task 2.2: asset list with search, filter, sort, pagination |
+| What I completed | `/assets` now has search (name, and domain normalized like stored domains), filters (status, category, assignee incl. Unassigned), sort by name or last updated (both directions, column header links), and server-side pagination (25 per page, `id` tie-breaker). The whole view lives in the URL (`q`, `status`, `category`, `assignee`, `sort`, `dir`, `page`; defaults omitted) and is parsed leniently by `src/lib/validation/asset-list.ts`. Query builders in `src/server/db/repositories/asset-query.ts`; `assetRepo.list(query)` returns `{ items, total }`; `listAssets(ctx, query)` replaces `listActiveAssets`. States: no assets yet, no matches (Clear filters), page past the end, load error (existing boundary). Fixed a real bug the DB test caught: Prisma `contains` does not escape `%`/`_`, so search text is escaped. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 96 passed (unit: URL parsing/links, where/orderBy/paging builders; db: search, filters, both sorts, stable paging across ties, archived hidden, org isolation of rows, totals and assignee filter). `npm run test:e2e`: 13 passed, twice in a row (new list journey: sort, search, filter, URL reload, no results, clear; malformed shared link). |
+| What is still broken / uncertain | E2E was flaky at the default worker count (6 here): parallel sign-ups against the hosted test DB timed out, so Playwright now runs 2 workers and the two long journeys use `test.slow()`. Search is an unindexed ILIKE scan (fine at MVP scale). Count and page are separate reads, so under concurrent writes the total can be briefly off by one. Not checked visually in a browser this session (E2E covers behavior only). |
+| Ideas parked | None |
+| Next exact task | Task 2.3: activity history on the detail page (plan first) |
+
+---
+
 ## 2026-12-04 (Task 2.1 follow-up: form polish)
 
 | Field | Notes |

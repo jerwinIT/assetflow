@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { assetInputSchema, type AssetInput } from "@/lib/validation/asset";
+import { parseAssetListQuery } from "@/lib/validation/asset-list";
 import type { OrgContext } from "@/server/context";
 import { activityRepo } from "@/server/db/repositories/activity.repo";
 import { addMember, cleanupRun, createOrgWithMember, createRunTag, testDb } from "@/server/db/testing/fixtures";
 
-import { archiveAsset, createAsset, getAssetDetail, listActiveAssets, MESSAGES, updateAsset } from "./asset.service";
+import { archiveAsset, createAsset, getAssetDetail, listAssets, MESSAGES, updateAsset } from "./asset.service";
 
 // Task 2.1 acceptance: create / edit / archive each write an AssetActivity in the same
 // transaction; assets always belong to the caller's organization; business rules hold.
@@ -21,6 +22,11 @@ function input(overrides: Partial<Record<keyof AssetInput, string>> = {}): Asset
     notes: "",
     ...overrides,
   });
+}
+
+// Ids on the first list page for a name search (the list shows active assets only).
+async function listedIds(ctx: OrgContext, q: string) {
+  return (await listAssets(ctx, parseAssetListQuery({ q }))).items.map((a) => a.id);
 }
 
 function unwrap<T>(result: { ok: true; data: T } | { ok: false; message: string }): T {
@@ -163,14 +169,14 @@ describe("asset service", () => {
   describe("archive", () => {
     it("archives (no hard delete) with an ARCHIVED activity and hides the asset from the default list", async () => {
       const { id } = unwrap(await createAsset(admin, input({ name: "To archive", status: "INACTIVE", domain: domain("archived") })));
-      expect((await listActiveAssets(admin)).map((a) => a.id)).toContain(id);
+      expect(await listedIds(admin, "To archive")).toContain(id);
 
       unwrap(await archiveAsset(admin, id));
 
       const asset = await testDb.asset.findUniqueOrThrow({ where: { id } });
       expect(asset.archivedAt).toBeInstanceOf(Date);
       expect(asset.status).toBe("INACTIVE"); // status is kept
-      expect((await listActiveAssets(admin)).map((a) => a.id)).not.toContain(id);
+      expect(await listedIds(admin, "To archive")).not.toContain(id);
       expect(await getAssetDetail(admin, id)).not.toBeNull(); // still viewable by direct link
 
       const activities = await activityRepo(admin).listForAsset(id);
@@ -197,7 +203,7 @@ describe("asset service", () => {
       const { id } = unwrap(await createAsset(admin, input({ name: "Not yours" })));
       expect(await archiveAsset(otherOrg, id)).toMatchObject({ ok: false, code: "NOT_FOUND" });
       expect(await getAssetDetail(otherOrg, id)).toBeNull();
-      expect((await listActiveAssets(otherOrg)).map((a) => a.id)).not.toContain(id);
+      expect(await listedIds(otherOrg, "Not yours")).not.toContain(id);
       expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeNull();
     });
   });
