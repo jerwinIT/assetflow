@@ -30,11 +30,12 @@ export function activityRepo(ctx: OrgContext, client: DbClient = db) {
         data: { assetId, action, changes, actorId: ctx.userId, ...scope },
       }),
 
-    // Oldest first. The history UI (Task 2.3) builds on this.
+    // Oldest first (chronological), with the actor's name for the history UI (Task 2.3).
     listForAsset: (assetId: string) =>
       client.assetActivity.findMany({
         where: { assetId, ...scope },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        include: { actor: { select: { id: true, name: true } } },
       }),
   };
 }

@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { ArchiveAssetButton } from "@/components/assets/archive-asset-button";
+import { AssetHistory } from "@/components/assets/asset-history";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABEL } from "@/lib/assets";
 import { formatDateTime } from "@/lib/format";
 import { assetIdSchema } from "@/lib/validation/asset";
-import { requireOrgContext } from "@/server/context";
+import { requireOrgContext, type OrgContext } from "@/server/context";
 import { can } from "@/server/permissions";
-import { getAssetDetail } from "@/server/services/asset.service";
+import { getAssetDetail, getAssetHistory } from "@/server/services/asset.service";
 
 export const metadata: Metadata = { title: "Asset · AssetFlow" };
 
@@ -124,7 +125,35 @@ async function AssetDetail({ params, searchParams }: PageProps<"/assets/[assetId
           <span className="font-mono text-sm break-all text-muted-foreground">{asset.id}</span>
         </Row>
       </dl>
+
+      <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
+        <h2 id="activity-heading" className="text-lg font-semibold tracking-[-0.02em]">
+          Activity
+        </h2>
+        {/* Streams in after the details; only rendered once the asset passed the org check above. */}
+        <Suspense fallback={<HistorySkeleton />}>
+          <AssetActivity ctx={ctx} assetId={asset.id} />
+        </Suspense>
+      </section>
     </>
+  );
+}
+
+async function AssetActivity({ ctx, assetId }: { ctx: OrgContext; assetId: string }) {
+  return <AssetHistory entries={await getAssetHistory(ctx, assetId)} />;
+}
+
+function HistorySkeleton() {
+  return (
+    <div className="flex flex-col gap-6 border-l border-line-2 pl-5" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <div className="h-3 w-36 rounded bg-raised" />
+          <div className="h-4 w-56 rounded bg-raised" />
+        </div>
+      ))}
+      <span className="sr-only">Loading activity…</span>
+    </div>
   );
 }
 

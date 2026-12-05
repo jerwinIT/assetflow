@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-05 (Task 2.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 2, Task 2.3: activity history on the asset detail page |
+| What I completed | The detail page has an "Activity" section (own `<Suspense>` + skeleton, so details render first) listing the asset's history oldest first: timestamp, actor, and what changed. Created shows the initial values set; Edited shows old → new for changed fields only; Archived has no details. `activityRepo.listForAsset` now includes the actor's name; `getAssetHistory(ctx, assetId)` in the asset service formats entries via the pure `asset-history.ts` (field labels, status/category labels, assignee ids → names of the current org's members only, else "Former member"; malformed `changes` JSON shows the entry without details). Empty state: "No activity recorded yet." Component: `src/components/assets/asset-history.tsx`. No schema change. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 105 passed (new unit tests for history formatting; new db tests: create → edit → archive gives 3 entries in order with actor names and old/new values, a no-op edit adds none, another org gets an empty history). `npm run test:e2e`: 13 passed (asset journey now checks the history after create, edit and archive). Manual: created and edited a fictional asset in the dev app; history renders as designed, no console errors. |
+| What is still broken / uncertain | No pagination of the history (fine at MVP scale). Long notes values are clamped to 3 lines in an entry, not expandable. Timestamps are UTC like the rest of the app. |
+| Ideas parked | None |
+| Next exact task | Task 2.4: roles and permission checks (plan first) |
+
+---
+
 ## 2026-12-05 (Task 2.2)
 
 | Field | Notes |
