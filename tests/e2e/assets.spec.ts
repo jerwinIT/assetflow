@@ -1,31 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { choose, signUpWithWorkspace } from "./helpers";
 
 // Asset CRUD journey (Task 2.1) against the TEST database. Each test signs up a fresh synthetic
 // user, who becomes ADMIN of a new workspace, so the asset list starts empty.
-const PASSWORD = "e2e-test-password";
-
-async function signUpWithWorkspace(page: Page, label: string) {
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Demo");
-  await page.getByLabel("Work email").fill(`e2e-${label}-${unique}@assetflow.test`);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByLabel("Workspace name").fill("Northwind Digital");
-  await page.getByRole("button", { name: "Create workspace" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  return unique;
-}
-
-// Category / Status / Assignee are shadcn (Radix) selects: a labelled button that opens a listbox.
-async function choose(page: Page, label: string, option: string) {
-  await page.getByLabel(label).click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-  await expect(page.getByLabel(label)).toHaveText(option);
-}
-
 test("create, view, edit and archive an asset", async ({ page }) => {
+  // Long journey against the hosted test database: allow 3× the default timeout.
+  test.slow();
   const unique = await signUpWithWorkspace(page, "assets");
   const domain = `northwind-${unique}.example`;
 

@@ -1,11 +1,13 @@
 import "server-only";
 
+import type { AssetListQuery } from "@/lib/validation/asset-list";
 import type { OrgContext } from "@/server/context";
 
 import { db } from "../client";
 import { Prisma } from "../generated/prisma/client";
 import type { AssetCategory, AssetStatus } from "../generated/prisma/enums";
 import type { DbClient } from "../transaction";
+import { toAssetListOrderBy, toAssetListPage, toAssetListWhere } from "./asset-query";
 
 // Fields a caller may set. organizationId and createdById are NOT here: they come from ctx only.
 export type AssetCreateData = {
@@ -48,12 +50,22 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
         select: { id: true, archivedAt: true },
       }),
 
-    list: ({ includeArchived = false }: { includeArchived?: boolean } = {}) =>
-      client.asset.findMany({
-        where: { ...(includeArchived ? {} : { archivedAt: null }), ...scope },
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        include: { assignee: personSelect },
-      }),
+    // Asset list (Task 2.2): one page of active assets matching the query, plus the total match
+    // count. The two reads run in parallel without a shared snapshot; under concurrent writes the
+    // total can be off by one for a moment, which the page tolerates.
+    list: async (query: AssetListQuery) => {
+      const where = toAssetListWhere(query, ctx.organizationId);
+      const [items, total] = await Promise.all([
+        client.asset.findMany({
+          where,
+          orderBy: toAssetListOrderBy(query),
+          ...toAssetListPage(query.page),
+          include: { assignee: personSelect },
+        }),
+        client.asset.count({ where }),
+      ]);
+      return { items, total };
+    },
 
     create: (data: AssetCreateData) =>
       client.asset.create({ data: { ...pickAssetFields(data), createdById: ctx.userId, ...scope } }),

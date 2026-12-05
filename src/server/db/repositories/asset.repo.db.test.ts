@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { parseAssetListQuery } from "@/lib/validation/asset-list";
 import type { OrgContext } from "@/server/context";
 
 import { cleanupRun, createOrgWithMember, createRunTag, testDb } from "../testing/fixtures";
@@ -37,10 +38,11 @@ describe("assetRepo organization isolation", () => {
   });
 
   it("does not list another organization's assets", async () => {
-    const listB = await assetRepo(orgB).list({ includeArchived: true });
-    expect(listB.map((a) => a.id)).not.toContain(assetOfA.id);
-    const listA = await assetRepo(orgA).list();
-    expect(listA.map((a) => a.id)).toContain(assetOfA.id);
+    const query = parseAssetListQuery({});
+    const listB = await assetRepo(orgB).list(query);
+    expect(listB.items.map((a) => a.id)).not.toContain(assetOfA.id);
+    const listA = await assetRepo(orgA).list(query);
+    expect(listA.items.map((a) => a.id)).toContain(assetOfA.id);
   });
 
   it("does not let another organization modify the asset", async () => {

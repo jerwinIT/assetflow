@@ -15,6 +15,9 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
+  // Every test signs up (password hashing) and talks to the hosted test database; with the default
+  // of half the CPU cores, parallel sign-ups exceed their timeouts. 2 matches a GitHub runner.
+  workers: 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
