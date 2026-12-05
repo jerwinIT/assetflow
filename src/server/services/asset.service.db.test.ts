@@ -6,7 +6,15 @@ import type { OrgContext } from "@/server/context";
 import { activityRepo } from "@/server/db/repositories/activity.repo";
 import { addMember, cleanupRun, createOrgWithMember, createRunTag, testDb } from "@/server/db/testing/fixtures";
 
-import { archiveAsset, createAsset, getAssetDetail, listAssets, MESSAGES, updateAsset } from "./asset.service";
+import {
+  archiveAsset,
+  createAsset,
+  getAssetDetail,
+  getAssetHistory,
+  listAssets,
+  MESSAGES,
+  updateAsset,
+} from "./asset.service";
 
 // Task 2.1 acceptance: create / edit / archive each write an AssetActivity in the same
 // transaction; assets always belong to the caller's organization; business rules hold.
@@ -205,6 +213,48 @@ describe("asset service", () => {
       expect(await getAssetDetail(otherOrg, id)).toBeNull();
       expect(await listedIds(otherOrg, "Not yours")).not.toContain(id);
       expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeNull();
+    });
+  });
+
+  // Task 2.3 acceptance: the history shows who, when and what changed, in order, and only to the
+  // asset's own organization.
+  describe("history", () => {
+    it("lists create, edit and archive entries in chronological order with old and new values", async () => {
+      const { id } = unwrap(await createAsset(member, input({ name: "History site", status: "PENDING" })));
+      unwrap(await updateAsset(member, id, input({ name: "History site", status: "ACTIVE", assigneeId: admin.userId })));
+      unwrap(await archiveAsset(admin, id));
+
+      const history = await getAssetHistory(admin, id);
+      expect(history.map((e) => [e.action, e.actorName])).toEqual([
+        ["CREATED", "Test member"],
+        ["UPDATED", "Test member"],
+        ["ARCHIVED", "Test admin"],
+      ]);
+      expect(history[0].changes).toEqual(
+        expect.arrayContaining([
+          { field: "name", label: "Name", from: null, to: "History site" },
+          { field: "status", label: "Status", from: null, to: "Pending" },
+        ]),
+      );
+      expect(history[1].changes).toEqual([
+        { field: "status", label: "Status", from: "Pending", to: "Active" },
+        { field: "assigneeId", label: "Assignee", from: null, to: "Test admin" },
+      ]);
+      expect(history[2].changes).toEqual([]);
+      for (const entry of history) expect(entry.at).toBeInstanceOf(Date);
+      expect(history[0].at.getTime()).toBeLessThanOrEqual(history[2].at.getTime());
+    });
+
+    it("an edit with no changes adds no entry", async () => {
+      const { id } = unwrap(await createAsset(admin, input({ name: "Unchanged history" })));
+      unwrap(await updateAsset(admin, id, input({ name: "Unchanged history" })));
+      expect((await getAssetHistory(admin, id)).map((e) => e.action)).toEqual(["CREATED"]);
+    });
+
+    it("is not readable by another organization", async () => {
+      const { id } = unwrap(await createAsset(admin, input({ name: "Private history" })));
+      expect(await getAssetHistory(admin, id)).toHaveLength(1);
+      expect(await getAssetHistory(otherOrg, id)).toEqual([]);
     });
   });
 });

@@ -13,6 +13,7 @@ import { fail, ok, type ServiceFailure, type ServiceResult } from "@/server/erro
 import { can } from "@/server/permissions";
 
 import { diffChanges, snapshot } from "./asset-changes";
+import { toHistoryEntries, type HistoryEntry } from "./asset-history";
 
 // Compile-time check that the client-safe option lists (src/lib/assets.ts) match the Prisma enums.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -57,6 +58,18 @@ export type AssetListPage = Awaited<ReturnType<typeof listAssets>>;
 export async function getAssetDetail(ctx: OrgContext, id: string) {
   if (!can(ctx, "asset:view")) return null;
   return assetRepo(ctx).findDetailById(id);
+}
+
+// Asset detail activity history (Task 2.3), oldest first. Scoped to ctx's organization by the
+// repositories: another org's asset id yields an empty list. Assignee ids resolve to names of
+// this organization's members only.
+export async function getAssetHistory(ctx: OrgContext, assetId: string): Promise<HistoryEntry[]> {
+  if (!can(ctx, "asset:view")) return [];
+  const [activities, members] = await Promise.all([
+    activityRepo(ctx).listForAsset(assetId),
+    orgMembersRepo(ctx).list(),
+  ]);
+  return toHistoryEntries(activities, members);
 }
 
 export async function listAssignableMembers(ctx: OrgContext) {

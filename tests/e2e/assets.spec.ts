@@ -42,6 +42,11 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   // Select values were posted: category and assignee are saved
   await expect(page.getByText("Website").first()).toBeVisible();
   await expect(page.getByText(`e2e-assets-${unique}@assetflow.test`)).toBeVisible();
+  // History: one CREATED entry by the signed-in user
+  const history = page.getByTestId("history-entry");
+  await expect(history).toHaveCount(1);
+  await expect(history.nth(0)).toHaveAttribute("data-action", "CREATED");
+  await expect(history.nth(0)).toContainText("Ada Demo created this asset");
 
   // Edit
   await page.getByRole("link", { name: "Edit" }).click();
@@ -53,6 +58,13 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByTestId("saved-banner")).toHaveText("Changes saved.");
   await expect(page.getByTestId("asset-name")).toHaveText("Northwind website");
   await expect(page.getByText("Needs attention").first()).toBeVisible();
+  // History: the edit shows old → new values for the changed fields only, oldest entry first
+  await expect(history).toHaveCount(2);
+  await expect(history.nth(1)).toHaveAttribute("data-action", "UPDATED");
+  const changes = history.nth(1).getByTestId("history-change");
+  await expect(changes).toHaveCount(2);
+  await expect(changes.nth(0)).toHaveText(/Name\s*Northwind main site\s*→\s*changed to\s*Northwind website/);
+  await expect(changes.nth(1)).toHaveText(/Status\s*Active\s*→\s*changed to\s*Needs attention/);
 
   // Listed while active
   await page.getByRole("link", { name: "← All assets" }).click();
@@ -67,6 +79,9 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByTestId("saved-banner")).toHaveText("Asset archived. It's now hidden from the asset list.");
   await expect(page.getByTestId("archived-notice")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit" })).toHaveCount(0);
+  await expect(history).toHaveCount(3);
+  await expect(history.nth(2)).toHaveAttribute("data-action", "ARCHIVED");
+  await expect(history.nth(2)).toContainText("Ada Demo archived this asset");
 
   // Hidden from the default list
   await page.getByRole("link", { name: "← All assets" }).click();
