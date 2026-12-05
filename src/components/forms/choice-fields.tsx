@@ -1,18 +1,19 @@
-import type * as React from "react";
+"use client";
 
-import { cn } from "@/lib/utils";
+import { useState, type ComponentProps, type ReactNode } from "react";
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 // Select and textarea counterparts of FormField: label + control + inline error, wired with
-// aria-invalid / aria-describedby (docs/design.md §4). The select is native, so it posts with the
-// form, works without JavaScript and uses the platform picker on phones.
+// aria-invalid / aria-describedby (docs/design.md §4).
 
 type FieldFrameProps = {
   name: string;
   label: string;
   error?: string;
   hint?: string;
-  children: (ids: { id: string; describedBy?: string }) => React.ReactNode;
+  children: (ids: { id: string; describedBy?: string }) => ReactNode;
 };
 
 function FieldFrame({ name, label, error, hint, children }: FieldFrameProps) {
@@ -41,45 +42,69 @@ function FieldFrame({ name, label, error, hint, children }: FieldFrameProps) {
   );
 }
 
-// Same surface, border, focus ring and invalid state as Input.
-const selectClass =
-  "h-11.5 w-full min-w-0 rounded-md bg-raised px-3 text-base text-foreground inset-ring inset-ring-input transition-shadow duration-200 ease-brand outline-none focus-visible:inset-ring-teal focus-visible:ring-3 focus-visible:ring-teal/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:inset-ring-destructive aria-invalid:focus-visible:ring-destructive/20 md:text-sm";
+// Radix items can't use "" as a value, so an "empty" choice (e.g. Unassigned) uses this sentinel
+// inside the menu and is posted as "".
+const EMPTY = "__empty__";
 
-type SelectFieldProps = Omit<React.ComponentProps<"select">, "id" | "name" | "children"> & {
+type SelectFieldProps = {
   name: string;
   label: string;
   options: readonly { value: string; label: string }[];
-  /** Adds a first option with an empty value (e.g. "Unassigned", "Choose…"). */
+  defaultValue?: string;
+  /** Shown while nothing is chosen (e.g. "Choose a category…"). */
+  placeholder?: string;
+  /** Adds a selectable first option that posts "" (e.g. "Unassigned"). */
   emptyOption?: string;
   error?: string;
   hint?: string;
+  disabled?: boolean;
 };
 
-export function SelectField({ name, label, options, emptyOption, error, hint, className, ...props }: SelectFieldProps) {
+// shadcn Select (Radix). The value is posted through a plain hidden input, so the Server Action
+// reads it from FormData like any other field, and "" means "nothing chosen".
+export function SelectField({
+  name,
+  label,
+  options,
+  defaultValue = "",
+  placeholder,
+  emptyOption,
+  error,
+  hint,
+  disabled,
+}: SelectFieldProps) {
+  const [value, setValue] = useState(defaultValue);
+  const selected = value === "" ? (emptyOption !== undefined ? EMPTY : "") : value;
+
   return (
     <FieldFrame name={name} label={label} error={error} hint={hint}>
       {({ id, describedBy }) => (
-        <select
-          id={id}
-          name={name}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={cn(selectClass, className)}
-          {...props}
-        >
-          {emptyOption !== undefined ? <option value="">{emptyOption}</option> : null}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <>
+          <Select
+            value={selected}
+            onValueChange={(next) => setValue(next === EMPTY ? "" : next)}
+            disabled={disabled}
+          >
+            <SelectTrigger id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {emptyOption !== undefined ? <SelectItem value={EMPTY}>{emptyOption}</SelectItem> : null}
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <input type="hidden" name={name} value={value} />
+        </>
       )}
     </FieldFrame>
   );
 }
 
-type TextareaFieldProps = Omit<React.ComponentProps<typeof Textarea>, "id" | "name"> & {
+type TextareaFieldProps = Omit<ComponentProps<typeof Textarea>, "id" | "name"> & {
   name: string;
   label: string;
   error?: string;
@@ -90,13 +115,7 @@ export function TextareaField({ name, label, error, hint, ...props }: TextareaFi
   return (
     <FieldFrame name={name} label={label} error={error} hint={hint}>
       {({ id, describedBy }) => (
-        <Textarea
-          id={id}
-          name={name}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          {...props}
-        />
+        <Textarea id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />
       )}
     </FieldFrame>
   );

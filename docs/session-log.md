@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-04 (Task 2.1 follow-up: form polish)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 2, Task 2.1 follow-up: asset form UI polish |
+| What I completed | Replaced the native selects with shadcn `Select` (restyled to tokens, inline SVG icons, no new dependency). Asset form regrouped into titled sections with hairline rules and a footer action row; wider page; Domain placeholder in the sans font; assignee options show the name only. Fixed a real bug the E2E caught: after a failed submit React's automatic form reset made Radix Select drop the chosen value, so the form now submits via `onSubmit` + `startTransition`. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 58 passed. `npm run test:e2e`: 11 passed (asset tests now drive the Radix listbox and assert category/assignee were saved and kept after a failed submit). Manual: desktop layout, open dropdown, validation errors, 375px width (no horizontal scroll), no console errors. |
+| What is still broken / uncertain | Selects now need JavaScript (the rest of the form still posts without it). Two members with the same name would look alike in the assignee menu. The app shell sidebar from docs/design.md is still missing. |
+| Ideas parked | None |
+| Next exact task | Task 2.2: asset list with search, filter, sort, pagination (plan first) |
+
+---
+
 ## 2026-12-04 (Task 2.1)
 
 | Field | Notes |
