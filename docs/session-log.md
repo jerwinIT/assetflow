@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Milestone 3 close-out)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 3 review and close-out |
+| What I completed | Production smoke test of the main journey (owner, on the live URL): passed, so all 8 items of the playbook §4 checklist are met. Parking Lot review: restore archived assets and e2e test-user cleanup swapped into scope; editable categories, client owner field and import preview expiry stay parked. **Restore:** ADMIN-only `restoreAsset()` with a `RESTORED` activity (migration `asset_activity_restored`), a Restore button on archived assets, and an Active / Archived switch on the asset list (`view=archived`). **E2E cleanup:** Playwright's globalSetup removes e2e users older than 1 hour and the workspaces only they belong to. Manual-import CSV fixtures committed. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 191 passed (new: restore service rules incl. member denial and cross-org, archived-view query and URLs, history label, permissions row, e2e cleanup against the test DB). The first full run had 1 failing test that did not repeat in two reruns, and its name wasn't captured, so it may be flaky. `npm run test:e2e`: 25 passed (new: admin archives → finds it under Archived → restores; member sees no Restore). Checked on the dev server: Archived view, Restore button, restored banner and history. |
+| What is still broken / uncertain | Migration `asset_activity_restored` reaches production on the next Vercel deploy from `main`. One seeded dev asset ("Retired mail relay") was restored during the manual check; `npm run db:seed` resets it. The one unexplained failure in the first `npm test` run. |
+| Ideas parked | None new |
+| Next exact task | Merge the close-out PR, then Milestone 4 Task 4.1: AI assistant design (plan only) |
+
+---
+
 ## 2026-12-06 (Task 3.5)
 
 | Field | Notes |
