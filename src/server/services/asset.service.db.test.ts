@@ -205,6 +205,7 @@ describe("asset service", () => {
       const result = await archiveAsset(member, id);
       expect(result).toMatchObject({ ok: false, code: "FORBIDDEN", message: MESSAGES.forbiddenArchive });
       expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeNull();
+      expect((await activityRepo(admin).listForAsset(id)).map((a) => a.action)).toEqual(["CREATED"]);
     });
 
     it("does not let another organization archive or view the asset", async () => {
