@@ -37,7 +37,7 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page).toHaveURL(/\/assets\/[^/]+\?saved=created$/);
   await expect(page.getByTestId("saved-banner")).toHaveText("Asset created.");
   await expect(page.getByTestId("asset-name")).toHaveText("Northwind main site");
-  await expect(page.getByText(domain, { exact: true })).toBeVisible(); // normalized
+  await expect(page.getByRole("definition").getByText(domain, { exact: true })).toBeVisible(); // normalized
   await expect(page.getByText("Main marketing site.")).toBeVisible();
   // Select values were posted: category and assignee are saved
   await expect(page.getByText("Website").first()).toBeVisible();
