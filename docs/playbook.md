@@ -106,7 +106,7 @@ Asset information is scattered across spreadsheets and messages. Staff need a ce
 - [x] Users cannot read or modify records belonging to another organization.
 - [x] Important changes appear in the activity log.
 - [x] The dashboard values match the underlying records.
-- [ ] The main user journey is covered by automated tests and works in the deployed app. *(Automated: `journey.spec.ts` in CI. Deployed: production smoke test still to do, Task 3.5.)*
+- [x] The main user journey is covered by automated tests and works in the deployed app. *(Automated: `journey.spec.ts` in CI. Deployed: manual smoke test on the production URL passed, 2026-12-06.)*
 
 ---
 
