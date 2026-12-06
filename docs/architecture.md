@@ -32,7 +32,7 @@ assetflow/
 │     │  ├─ client.ts              # Prisma client singleton: the only place it is created
 │     │  └─ repositories/          # asset.repo.ts, activity.repo.ts, import.repo.ts, dashboard.repo.ts
 │     ├─ auth/                     # Better Auth config (auth.ts), getSessionUser() (session.ts)
-│     ├─ context.ts                # requireOrgContext() → OrgContext
+│     ├─ context.ts                # requireOrgContext() → OrgContext (getOrgContext(): null instead of a redirect, for Route Handlers)
 │     ├─ permissions.ts            # can(ctx, action)
 │     ├─ errors.ts                 # NotFound / Forbidden / Validation → user-readable messages
 │     └─ services/                 # asset.service.ts, import.service.ts: business rules + transactions

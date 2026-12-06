@@ -54,6 +54,7 @@ model Organization {
   memberships Membership[]
   assets      Asset[]
   activities  AssetActivity[]
+  importJobs  ImportJob[]
 }
 
 model Membership {
@@ -84,9 +85,9 @@ model Asset {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id])
-  assignee     User?        @relation("AssetAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  createdBy    User         @relation("AssetCreatedBy", fields: [createdById], references: [id])
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  assignee     User?           @relation("AssetAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy    User            @relation("AssetCreatedBy", fields: [createdById], references: [id])
   activities   AssetActivity[]
 
   @@unique([id, organizationId]) // target of AssetActivity's composite FK
@@ -112,10 +113,12 @@ model User {
   accounts      Account[]
 
   // AssetFlow relations (not part of Better Auth's generated shape)
-  memberships    Membership[]
-  assignedAssets Asset[]      @relation("AssetAssignee")
-  createdAssets  Asset[]      @relation("AssetCreatedBy")
-  activities     AssetActivity[]
+  memberships      Membership[]
+  assignedAssets   Asset[]         @relation("AssetAssignee")
+  createdAssets    Asset[]         @relation("AssetCreatedBy")
+  activities       AssetActivity[]
+  importsCreated   ImportJob[]     @relation("ImportCreatedBy")
+  importsConfirmed ImportJob[]     @relation("ImportConfirmedBy")
 
   @@unique([email])
   @@map("user")
@@ -186,4 +189,29 @@ model AssetActivity {
   actor        User         @relation(fields: [actorId], references: [id])
 
   @@index([organizationId, assetId, createdAt])
+}
+
+// CSV import (Task 3.2: preview; Task 3.3: confirm). A preview saves no assets: the validated rows
+// and per-row errors live in `preview`, and confirm reads them from here (no re-upload, no file storage).
+// AssetActivity.importJobId arrives with confirm (Task 3.3).
+model ImportJob {
+  id             String       @id @default(cuid())
+  organizationId String
+  createdById    String
+  status         ImportStatus @default(PREVIEWED)
+  fileName       String
+  totalRows      Int
+  validRows      Int
+  invalidRows    Int
+  preview        Json // { valid: [{ rowNumber, values }], invalid: [{ rowNumber, name, reasons }] }
+  confirmedById  String?
+  confirmedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  createdBy    User         @relation("ImportCreatedBy", fields: [createdById], references: [id])
+  confirmedBy  User?        @relation("ImportConfirmedBy", fields: [confirmedById], references: [id])
+
+  @@index([organizationId, createdAt])
 }
