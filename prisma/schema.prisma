@@ -36,6 +36,7 @@ enum ActivityAction {
   CREATED
   UPDATED
   ARCHIVED
+  RESTORED // unarchived (Milestone 3 close-out)
 }
 
 enum ImportStatus {

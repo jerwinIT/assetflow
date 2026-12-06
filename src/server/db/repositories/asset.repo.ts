@@ -105,6 +105,10 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
     // Soft delete. Returns null when the asset does not exist in this organization.
     archive: (id: string, at: Date = new Date()) =>
       nullIfNotFound(client.asset.update({ where: { id, ...scope }, data: { archivedAt: at } })),
+
+    // Undo archive. Returns null when the asset does not exist in this organization.
+    restore: (id: string) =>
+      nullIfNotFound(client.asset.update({ where: { id, ...scope }, data: { archivedAt: null } })),
   };
 }
 

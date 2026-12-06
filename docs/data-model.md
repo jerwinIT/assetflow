@@ -52,6 +52,7 @@ enum ActivityAction {
   CREATED
   UPDATED
   ARCHIVED
+  RESTORED
 }
 
 enum ImportStatus {
@@ -205,8 +206,8 @@ model SignInAttempt {
 ### Archived vs status
 - `status` describes the asset's state. `archivedAt` records that it was archived. They are independent, so the last status is kept after archiving.
 - Archived assets (`archivedAt` not null) are hidden from default list views and excluded from dashboard counts (the UI states this).
-- No hard delete and no unarchive in the MVP ("Restore archived asset" is in the Parking Lot).
-- Archiving writes an `ARCHIVED` activity in the same transaction.
+- No hard delete. An ADMIN can restore (unarchive) an archived asset (Milestone 3 close-out, migration `asset_activity_restored`): `archivedAt` is cleared and the asset keeps its last values.
+- Archiving writes an `ARCHIVED` activity and restoring a `RESTORED` activity (no `changes`), each in the same transaction as the change.
 
 ### Activity log
 - Every asset create, edit, and archive writes an AssetActivity in the **same transaction** as the change.

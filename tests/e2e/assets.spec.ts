@@ -87,6 +87,24 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   // Hidden from the default list
   await page.getByRole("link", { name: "← All assets" }).click();
   await expect(page.getByTestId("assets-empty")).toBeVisible();
+
+  // Listed in the Archived view, and an admin can restore it
+  await page.getByRole("link", { name: "Archived", exact: true }).click();
+  await expect(page).toHaveURL(/\/assets\?view=archived$/);
+  await page.getByTestId("assets-table").getByRole("link", { name: "Northwind website" }).click();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByTestId("saved-banner")).toHaveText("Asset restored. It's back in the asset list.");
+  await expect(page.getByTestId("archived-notice")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+  await expect(history).toHaveCount(4);
+  await expect(history.nth(3)).toHaveAttribute("data-action", "RESTORED");
+  await expect(history.nth(3)).toContainText("Ada Demo restored this asset");
+
+  // Back in the active list; the Archived view is empty again
+  await page.getByRole("link", { name: "← All assets" }).click();
+  await expect(page.getByTestId("assets-table").getByRole("link", { name: "Northwind website" })).toBeVisible();
+  await page.getByRole("link", { name: "Archived", exact: true }).click();
+  await expect(page.getByTestId("assets-archived-empty")).toBeVisible();
 });
 
 // Task 3.5: after client-side navigation Next keeps the earlier New asset form in the DOM (hidden).

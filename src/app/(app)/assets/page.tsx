@@ -15,8 +15,10 @@ import {
   hasActiveFilters,
   parseAssetListQuery,
   sortHref,
+  viewHref,
   type AssetListQuery,
   type AssetSort,
+  type AssetView,
 } from "@/lib/validation/asset-list";
 import { requireOrgContext } from "@/server/context";
 import { listAssets, listAssignableMembers, type AssetListPage } from "@/server/services/asset.service";
@@ -24,7 +26,8 @@ import { listAssets, listAssignableMembers, type AssetListPage } from "@/server/
 export const metadata: Metadata = { title: "Assets · AssetFlow" };
 
 // Asset list (Task 2.2): search, filters, sort and server-side pagination, all held in the URL so a
-// view can be shared. Archived assets are hidden. Load failures go to (app)/error.tsx.
+// view can be shared. Active assets by default; `view=archived` lists only archived ones (so they
+// can be found and restored). Load failures go to (app)/error.tsx.
 export default function AssetsPage({ searchParams }: PageProps<"/assets">) {
   return (
     <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-10 sm:px-8">
@@ -32,7 +35,9 @@ export default function AssetsPage({ searchParams }: PageProps<"/assets">) {
         <div className="flex flex-col gap-2">
           <p className="kicker">Workspace</p>
           <h1 className="page-title">Assets</h1>
-          <p className="text-muted-foreground">Active assets in this workspace. Archived assets are hidden.</p>
+          <p className="text-muted-foreground">
+            Assets in this workspace. Archived assets are listed separately.
+          </p>
         </div>
         <Button asChild size="lg">
           <Link href="/assets/new">New asset</Link>
@@ -50,20 +55,60 @@ async function AssetList({ searchParams }: Pick<PageProps<"/assets">, "searchPar
   const query = parseAssetListQuery(await searchParams);
   const [result, members] = await Promise.all([listAssets(ctx, query), listAssignableMembers(ctx)]);
 
-  // A workspace with no assets at all: no filter bar, just the first-asset prompt.
+  // No assets in this view at all: no filter bar, just a prompt.
   if (result.total === 0 && !hasActiveFilters(query)) {
     return (
-      <EmptyPanel testId="assets-empty" title="No assets yet" action={<Link href="/assets/new">Add an asset</Link>}>
-        Add your first domain, website or account so the team knows who is responsible for it.
-      </EmptyPanel>
+      <div className="flex flex-col gap-6">
+        <ViewSwitch query={query} />
+        {query.view === "archived" ? (
+          <EmptyPanel
+            testId="assets-archived-empty"
+            title="No archived assets"
+            action={<Link href={viewHref(query, "active")}>Show active assets</Link>}
+          >
+            Assets you archive appear here, where an admin can restore them.
+          </EmptyPanel>
+        ) : (
+          <EmptyPanel testId="assets-empty" title="No assets yet" action={<Link href="/assets/new">Add an asset</Link>}>
+            Add your first domain, website or account so the team knows who is responsible for it.
+          </EmptyPanel>
+        )}
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
+      <ViewSwitch query={query} />
       <AssetListFilters key={assetListHref(query)} query={query} members={members} />
       <Results query={query} result={result} />
     </div>
+  );
+}
+
+const VIEW_LABEL: Record<AssetView, string> = { active: "Active", archived: "Archived" };
+
+// Active / Archived switch. Plain links (the view lives in the URL); search, filters and sort are kept.
+function ViewSwitch({ query }: { query: AssetListQuery }) {
+  return (
+    <nav aria-label="Asset view" className="flex gap-2">
+      {(["active", "archived"] as const).map((view) => {
+        const current = query.view === view;
+        return (
+          <Button
+            key={view}
+            asChild
+            size="sm"
+            variant={current ? "secondary" : "ghost"}
+            className={current ? undefined : "text-muted-foreground"}
+          >
+            <Link href={viewHref(query, view)} aria-current={current ? "page" : undefined}>
+              {VIEW_LABEL[view]}
+            </Link>
+          </Button>
+        );
+      })}
+    </nav>
   );
 }
 

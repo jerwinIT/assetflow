@@ -7,7 +7,7 @@ import type { ActivityAction } from "../generated/prisma/enums";
 import type { DbClient } from "../transaction";
 
 // JSON stored in AssetActivity.changes. CREATED: snapshot of the initial values.
-// UPDATED: { field: { from, to } } for the fields that changed. ARCHIVED: none.
+// UPDATED: { field: { from, to } } for the fields that changed. ARCHIVED / RESTORED: none.
 export type ActivityChanges =
   | Record<string, string | null>
   | Record<string, { from: string | null; to: string | null }>;

@@ -24,17 +24,19 @@ const enumsInSync: [Same<AssetCategoryValue, AssetCategory>, Same<AssetStatusVal
 void enumsInSync;
 
 // Business rules for assets (CLAUDE.md → Decisions):
-// - every create / edit / archive writes an AssetActivity in the SAME transaction;
+// - every create / edit / archive / restore writes an AssetActivity in the SAME transaction;
 // - the assignee must be a member of the same organization;
 // - domains are unique per organization, archived assets included (the clear message comes from
 //   the check here; the unique constraint is the final guard against races);
-// - archived assets are read-only (no unarchive in the MVP);
+// - archived assets are read-only until an admin restores them (restore can't conflict on the
+//   domain, since archived assets keep theirs);
 // - only roles allowed by permissions.ts may act.
 // Input arrives already parsed by assetInputSchema (domain normalized).
 
 export const MESSAGES = {
   notFound: "This asset doesn't exist or isn't in your workspace.",
   forbiddenArchive: "Only admins can archive assets.",
+  forbiddenRestore: "Only admins can restore assets.",
   forbidden: "You don't have permission to do that.",
   archived: "This asset is archived and can't be edited.",
   domainTaken: "Another asset in this workspace already uses this domain.",
@@ -143,6 +145,25 @@ export async function archiveAsset(ctx: OrgContext, id: string): Promise<Service
     const archived = await assets.archive(id);
     if (!archived) return fail("NOT_FOUND", MESSAGES.notFound);
     await activityRepo(ctx, tx).create({ assetId: id, action: "ARCHIVED" });
+    return ok({ id });
+  });
+}
+
+// Unarchive: the asset returns to the list and dashboard with its last values (assignee kept,
+// as edit keeps an unchanged assignee).
+export async function restoreAsset(ctx: OrgContext, id: string): Promise<ServiceResult<{ id: string }>> {
+  if (!can(ctx, "asset:restore")) return fail("FORBIDDEN", MESSAGES.forbiddenRestore);
+
+  return runInTransaction(async (tx) => {
+    const assets = assetRepo(ctx, tx);
+    const before = await assets.findById(id);
+    if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
+    // Already active (e.g. a second tab): nothing to do, and no duplicate activity entry.
+    if (!before.archivedAt) return ok({ id });
+
+    const restored = await assets.restore(id);
+    if (!restored) return fail("NOT_FOUND", MESSAGES.notFound);
+    await activityRepo(ctx, tx).create({ assetId: id, action: "RESTORED" });
     return ok({ id });
   });
 }

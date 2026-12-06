@@ -6,12 +6,14 @@ import {
   clearFiltersHref,
   hasActiveFilters,
   parseAssetListQuery,
+  viewHref,
   sortHref,
 } from "./asset-list";
 
 describe("parseAssetListQuery", () => {
   it("uses the defaults for an empty URL: last updated, newest first, page 1", () => {
     expect(parseAssetListQuery({})).toEqual({
+      view: "active",
       q: undefined,
       status: undefined,
       category: undefined,
@@ -32,8 +34,10 @@ describe("parseAssetListQuery", () => {
         sort: "name",
         dir: "desc",
         page: "3",
+        view: "archived",
       }),
     ).toEqual({
+      view: "archived",
       q: "northwind",
       status: "NEEDS_ATTENTION",
       category: "DOMAIN",
@@ -50,8 +54,8 @@ describe("parseAssetListQuery", () => {
 
   it("falls back to defaults for invalid values instead of failing", () => {
     expect(
-      parseAssetListQuery({ status: "FOO", category: "domain", sort: "price", dir: "up", page: "-2" }),
-    ).toMatchObject({ status: undefined, category: undefined, sort: "updated", dir: "desc", page: 1 });
+      parseAssetListQuery({ status: "FOO", category: "domain", sort: "price", dir: "up", page: "-2", view: "deleted" }),
+    ).toMatchObject({ view: "active", status: undefined, category: undefined, sort: "updated", dir: "desc", page: 1 });
     expect(parseAssetListQuery({ page: "abc" }).page).toBe(1);
     expect(parseAssetListQuery({ page: "2.5" }).page).toBe(1);
   });
@@ -99,6 +103,7 @@ describe("assetListHref", () => {
       sort: "name",
       dir: "desc",
       page: "4",
+      view: "archived",
     });
     const href = assetListHref(query);
     expect(parseAssetListQuery(new URLSearchParams(href.split("?")[1]))).toEqual(query);
@@ -131,5 +136,18 @@ describe("filters", () => {
   it("clears filters but keeps the sort", () => {
     const query = parseAssetListQuery({ q: "x", status: "ACTIVE", sort: "name", page: "3" });
     expect(clearFiltersHref(query)).toBe("/assets?sort=name");
+  });
+
+  it("clears filters but stays in the archived view", () => {
+    const query = parseAssetListQuery({ view: "archived", q: "x" });
+    expect(clearFiltersHref(query)).toBe("/assets?view=archived");
+  });
+});
+
+describe("viewHref", () => {
+  it("switches view, keeping search, filters and sort and restarting paging", () => {
+    const query = parseAssetListQuery({ q: "north", status: "ACTIVE", sort: "name", page: "3" });
+    expect(viewHref(query, "archived")).toBe("/assets?view=archived&q=north&status=ACTIVE&sort=name");
+    expect(viewHref(parseAssetListQuery({ view: "archived", page: "2" }), "active")).toBe("/assets");
   });
 });

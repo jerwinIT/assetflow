@@ -13,10 +13,11 @@ import {
   getAssetHistory,
   listAssets,
   MESSAGES,
+  restoreAsset,
   updateAsset,
 } from "./asset.service";
 
-// Task 2.1 acceptance: create / edit / archive each write an AssetActivity in the same
+// Task 2.1 acceptance (+ restore, Milestone 3 close-out): create / edit / archive / restore each write an AssetActivity in the same
 // transaction; assets always belong to the caller's organization; business rules hold.
 // Runs against the TEST database (tests/setup/vitest-db.ts).
 
@@ -214,6 +215,58 @@ describe("asset service", () => {
       expect(await getAssetDetail(otherOrg, id)).toBeNull();
       expect(await listedIds(otherOrg, "Not yours")).not.toContain(id);
       expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeNull();
+    });
+  });
+
+  describe("restore", () => {
+    const archivedIds = async (ctx: OrgContext, q: string) =>
+      (await listAssets(ctx, parseAssetListQuery({ q, view: "archived" }))).items.map((a) => a.id);
+
+    it("restores an archived asset with a RESTORED activity, back in the active list, values kept", async () => {
+      const { id } = unwrap(
+        await createAsset(admin, input({ name: "To restore", status: "PENDING", domain: domain("restore"), assigneeId: member.userId })),
+      );
+      unwrap(await archiveAsset(admin, id));
+      expect(await archivedIds(admin, "To restore")).toEqual([id]);
+      expect(await listedIds(admin, "To restore")).not.toContain(id);
+
+      unwrap(await restoreAsset(admin, id));
+
+      const asset = await testDb.asset.findUniqueOrThrow({ where: { id } });
+      expect(asset.archivedAt).toBeNull();
+      expect(asset).toMatchObject({ status: "PENDING", domain: domain("restore"), assigneeId: member.userId });
+      expect(await listedIds(admin, "To restore")).toContain(id);
+      expect(await archivedIds(admin, "To restore")).not.toContain(id);
+
+      const activities = await activityRepo(admin).listForAsset(id);
+      expect(activities.map((a) => a.action)).toEqual(["CREATED", "ARCHIVED", "RESTORED"]);
+      expect(activities[2].actorId).toBe(admin.userId);
+
+      // Editable again.
+      expect(await updateAsset(admin, id, input({ name: "To restore", status: "ACTIVE", domain: domain("restore") }))).toMatchObject({ ok: true });
+    });
+
+    it("does nothing for an asset that is not archived", async () => {
+      const { id } = unwrap(await createAsset(admin, input({ name: "Already active" })));
+      expect(await restoreAsset(admin, id)).toMatchObject({ ok: true });
+      expect((await activityRepo(admin).listForAsset(id)).map((a) => a.action)).toEqual(["CREATED"]);
+    });
+
+    it("does not let a MEMBER restore", async () => {
+      const { id } = unwrap(await createAsset(admin, input({ name: "Member can't restore" })));
+      unwrap(await archiveAsset(admin, id));
+      expect(await restoreAsset(member, id)).toMatchObject({ ok: false, code: "FORBIDDEN", message: MESSAGES.forbiddenRestore });
+      expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeInstanceOf(Date);
+      // Members can still see archived assets in the archived view.
+      expect(await archivedIds(member, "Member can't restore")).toEqual([id]);
+    });
+
+    it("does not let another organization restore or list the archived asset", async () => {
+      const { id } = unwrap(await createAsset(admin, input({ name: "Archived, not yours" })));
+      unwrap(await archiveAsset(admin, id));
+      expect(await restoreAsset(otherOrg, id)).toMatchObject({ ok: false, code: "NOT_FOUND" });
+      expect(await archivedIds(otherOrg, "Archived, not yours")).toEqual([]);
+      expect((await testDb.asset.findUniqueOrThrow({ where: { id } })).archivedAt).toBeInstanceOf(Date);
     });
   });
 

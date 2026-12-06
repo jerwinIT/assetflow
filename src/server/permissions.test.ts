@@ -11,6 +11,7 @@ const EXPECTED: Record<Action, Record<Role, boolean>> = {
   "asset:create": { ADMIN: true, MEMBER: true },
   "asset:edit": { ADMIN: true, MEMBER: true },
   "asset:archive": { ADMIN: true, MEMBER: false },
+  "asset:restore": { ADMIN: true, MEMBER: false },
   "asset:import": { ADMIN: true, MEMBER: false },
 };
 
