@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { addMemberToAdminsWorkspace } from "./db";
-import { choose, signUp, signUpWithWorkspace } from "./helpers";
+import { choose, field, signUp, signUpWithWorkspace } from "./helpers";
 
 // Task 2.4: role-based UI against the TEST database. An ADMIN sees Archive; a MEMBER of the same
 // workspace can view, create and edit, but is not offered Archive. The server-side denials are
@@ -15,7 +15,7 @@ test("a member can create and edit assets but is not offered archive", async ({ 
   // Admin creates the workspace and an asset, and is offered Archive.
   const adminUnique = await signUpWithWorkspace(page, "roles-admin");
   await page.goto("/assets/new");
-  await page.getByLabel("Name").fill("Northwind blog");
+  await field(page, "Name").fill("Northwind blog");
   await choose(page, "Category", "Website");
   await page.getByRole("button", { name: "Create asset" }).click();
   await expect(page).toHaveURL(/\/assets\/[^/?]+\?saved=created$/);

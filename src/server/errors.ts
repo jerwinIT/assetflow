@@ -15,6 +15,11 @@ const AUTH_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: "Password is too long.",
 };
 
+// Better Auth's code for a wrong password or unknown email (the sign-in throttle counts these).
+export function isInvalidCredentialsError(error: unknown): boolean {
+  return isAPIError(error) && (error as { body?: { code?: string } }).body?.code === "INVALID_EMAIL_OR_PASSWORD";
+}
+
 export function authErrorMessage(error: unknown): string {
   if (isAPIError(error)) {
     const code = (error as { body?: { code?: string } }).body?.code;
@@ -35,10 +40,11 @@ export function logServerError(where: string, error: unknown) {
 }
 
 // What services return for expected failures (not found, not allowed, invalid input), so Server
-// Actions can show a plain message without try/catch. Unexpected errors are still thrown.
+// Actions can show a plain message without try/catch. Unexpected errors are still thrown; an entry
+// point that catches one reports it as UNEXPECTED (never as an expected code such as CONFLICT).
 export type ServiceFailure = {
   ok: false;
-  code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "VALIDATION";
+  code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "VALIDATION" | "UNEXPECTED";
   message: string;
   fieldErrors?: Record<string, string>;
 };

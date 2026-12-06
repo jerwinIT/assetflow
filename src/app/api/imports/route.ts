@@ -18,9 +18,11 @@ const uploadSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  // Server Actions get this check from Next.js; a Route Handler must do it itself (CSRF).
+  // Server Actions get this check from Next.js; a Route Handler must do it itself (CSRF). Browsers
+  // always send Origin on a fetch POST, so a missing one is refused too (Task 3.5) rather than
+  // leaving the protection to the session cookie's SameSite setting.
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (origin !== new URL(request.url).origin) {
     return reply(403, "This request didn't come from AssetFlow.");
   }
 

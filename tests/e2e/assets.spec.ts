@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, signUpWithWorkspace } from "./helpers";
+import { choose, field, signUpWithWorkspace } from "./helpers";
 
 // Asset CRUD journey (Task 2.1) against the TEST database. Each test signs up a fresh synthetic
 // user, who becomes ADMIN of a new workspace, so the asset list starts empty.
@@ -17,21 +17,21 @@ test("create, view, edit and archive an asset", async ({ page }) => {
 
   // Server-side validation errors are shown and typed values are kept
   await page.getByRole("link", { name: "New asset" }).click();
-  await page.getByLabel("Domain").fill("not a domain");
+  await field(page, "Domain").fill("not a domain");
   await page.getByRole("button", { name: "Create asset" }).click();
   await expect(page.getByTestId("form-alert")).toHaveText("Please fix the highlighted fields.");
   await expect(page.getByText("Enter a name for the asset.")).toBeVisible();
   await expect(page.getByText("Enter a domain like example.com, or leave it empty.")).toBeVisible();
   await expect(page.getByText("Choose a category.")).toBeVisible();
-  await expect(page.getByLabel("Name")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByLabel("Domain")).toHaveValue("not a domain");
+  await expect(field(page, "Name")).toHaveAttribute("aria-invalid", "true");
+  await expect(field(page, "Domain")).toHaveValue("not a domain");
 
   // Create
-  await page.getByLabel("Name").fill("Northwind main site");
-  await page.getByLabel("Domain").fill(`https://www.${domain}/`);
+  await field(page, "Name").fill("Northwind main site");
+  await field(page, "Domain").fill(`https://www.${domain}/`);
   await choose(page, "Category", "Website");
   await choose(page, "Assignee", "Ada Demo");
-  await page.getByLabel("Notes").fill("Main marketing site.");
+  await field(page, "Notes").fill("Main marketing site.");
   await page.getByRole("button", { name: "Create asset" }).click();
 
   await expect(page).toHaveURL(/\/assets\/[^/]+\?saved=created$/);
@@ -51,10 +51,10 @@ test("create, view, edit and archive an asset", async ({ page }) => {
 
   // Edit
   await page.getByRole("link", { name: "Edit" }).click();
-  await expect(page.getByLabel("Name")).toHaveValue("Northwind main site");
-  await expect(page.getByLabel("Status")).toHaveText("Active");
+  await expect(field(page, "Name")).toHaveValue("Northwind main site");
+  await expect(field(page, "Status")).toHaveText("Active");
   await choose(page, "Status", "Needs attention");
-  await page.getByLabel("Name").fill("Northwind website");
+  await field(page, "Name").fill("Northwind website");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("saved-banner")).toHaveText("Changes saved.");
   await expect(page.getByTestId("asset-name")).toHaveText("Northwind website");
@@ -89,14 +89,40 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByTestId("assets-empty")).toBeVisible();
 });
 
+// Task 3.5: after client-side navigation Next keeps the earlier New asset form in the DOM (hidden).
+// Every visible label must still point at exactly one field, and that field must be visible.
+test("form labels point at their own visible field after client-side navigation", async ({ page }) => {
+  test.slow();
+  const unique = await signUpWithWorkspace(page, "ids");
+  const nav = page.getByRole("navigation", { name: "Main" });
+
+  await nav.getByRole("link", { name: "Assets" }).click();
+  await page.getByRole("link", { name: "New asset" }).click();
+  await field(page, "Name").fill(`Ids ${unique}`);
+  await choose(page, "Category", "Website");
+  await page.getByRole("button", { name: "Create asset" }).click();
+  await expect(page.getByTestId("saved-banner")).toHaveText("Asset created.");
+
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
+
+  for (const text of ["Name", "Domain", "Category", "Status", "Assignee", "Notes"]) {
+    const label = page.locator("label:visible").filter({ hasText: new RegExp(`^${text}`) });
+    await expect(label).toHaveCount(1);
+    const target = page.locator(`[id="${await label.getAttribute("for")}"]`);
+    await expect(target).toHaveCount(1);
+    await expect(target).toBeVisible();
+  }
+});
+
 test("a duplicate domain is rejected with a clear message", async ({ page }) => {
   const unique = await signUpWithWorkspace(page, "dup");
   const domain = `dup-${unique}.example`;
 
   for (const name of ["First", "Second"]) {
     await page.goto("/assets/new");
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Domain").fill(domain);
+    await field(page, "Name").fill(name);
+    await field(page, "Domain").fill(domain);
     await choose(page, "Category", "Domain");
     await page.getByRole("button", { name: "Create asset" }).click();
     if (name === "First") await expect(page).toHaveURL(/\?saved=created$/);
@@ -104,7 +130,7 @@ test("a duplicate domain is rejected with a clear message", async ({ page }) => 
 
   await expect(page).toHaveURL(/\/assets\/new$/);
   await expect(page.getByText("Another asset in this workspace already uses this domain.")).toBeVisible();
-  await expect(page.getByLabel("Category")).toHaveText("Domain"); // kept after the failed submit
+  await expect(field(page, "Category")).toHaveText("Domain"); // kept after the failed submit
 });
 
 test("an unknown asset id shows not found", async ({ page }) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +17,8 @@ type FieldFrameProps = {
 };
 
 function FieldFrame({ name, label, error, hint, children }: FieldFrameProps) {
-  const id = `field-${name}`;
+  // Unique per rendered field (Task 3.5); see FormField.
+  const id = `field-${name}-${useId()}`;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");

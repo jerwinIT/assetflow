@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { BRIGHTLINE, HARBOR_PINE, SEED_PASSWORD } from "../../prisma/seed-data";
-import { choose } from "./helpers";
+import { choose, field } from "./helpers";
 
 // Main user journey (Task 3.4) against the TEST database, as a SEEDED user (tests/e2e/global-setup.ts
 // runs the seed): sign in → create → search → edit → archive → dashboard → activity history.
@@ -26,7 +26,7 @@ async function dashboardFigures(page: Page) {
 }
 
 async function search(page: Page, text: string) {
-  await page.getByLabel("Search").fill(text);
+  await field(page, "Search").fill(text);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(/[?&]q=/);
 }
@@ -40,8 +40,8 @@ test("main journey: sign in, create, search, edit, archive, check the dashboard 
 
   // Sign in as the seeded admin
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(admin.email);
-  await page.getByLabel("Password").fill(SEED_PASSWORD);
+  await field(page, "Email").fill(admin.email);
+  await field(page, "Password").fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("dashboard-title")).toHaveText(BRIGHTLINE.name);
@@ -50,8 +50,8 @@ test("main journey: sign in, create, search, edit, archive, check the dashboard 
 
   // Create
   await page.goto("/assets/new");
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Domain").fill(`https://www.${domain}/`);
+  await field(page, "Name").fill(name);
+  await field(page, "Domain").fill(`https://www.${domain}/`);
   await choose(page, "Category", "Website");
   await choose(page, "Status", "Pending");
   await choose(page, "Assignee", "Priya Raman"); // a seeded member of the same workspace
@@ -75,10 +75,10 @@ test("main journey: sign in, create, search, edit, archive, check the dashboard 
   // Edit
   await search(page, unique);
   await page.getByTestId("assets-table").getByRole("link", { name }).click();
-  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
-  // Full load of the edit page: after client-side navigation, Next keeps the earlier New asset form
-  // in the DOM (hidden), whose fields share ids with the edit form, so getByLabel would find those.
-  await page.goto(`${assetUrl}/edit`);
+  // Client-side navigation to the edit form (field ids are unique since Task 3.5, so the hidden
+  // New asset form Next keeps in the DOM no longer confuses the labels).
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
   await choose(page, "Status", "Needs attention");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("saved-banner")).toHaveText("Changes saved.");
