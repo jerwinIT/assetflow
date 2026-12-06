@@ -11,6 +11,14 @@ describe("toAssetListWhere", () => {
     expect(toAssetListWhere(parseAssetListQuery({}), ORG)).toEqual({ archivedAt: null, organizationId: ORG });
   });
 
+  it("lists only archived assets in the archived view, still scoped and filtered", () => {
+    expect(toAssetListWhere(parseAssetListQuery({ view: "archived", status: "INACTIVE" }), ORG)).toEqual({
+      archivedAt: { not: null },
+      status: "INACTIVE",
+      organizationId: ORG,
+    });
+  });
+
   it("adds status, category and assignee filters", () => {
     const where = toAssetListWhere(
       parseAssetListQuery({ status: "PENDING", category: "WEBSITE", assignee: "user_1" }),

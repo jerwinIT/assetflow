@@ -10,7 +10,8 @@ import type { Prisma } from "../generated/prisma/client";
 // unit-tested without a database. The org scope is spread LAST so nothing in the query overrides it.
 
 export function toAssetListWhere(query: AssetListQuery, organizationId: string): Prisma.AssetWhereInput {
-  const where: Prisma.AssetWhereInput = { archivedAt: null };
+  // Active view (default): archived assets never appear. Archived view: only archived ones.
+  const where: Prisma.AssetWhereInput = { archivedAt: query.view === "archived" ? { not: null } : null };
 
   if (query.status) where.status = query.status;
   if (query.category) where.category = query.category;

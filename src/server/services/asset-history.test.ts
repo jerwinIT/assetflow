@@ -83,6 +83,11 @@ describe("asset history formatting", () => {
     expect(entry).toMatchObject({ action: "ARCHIVED", changes: [] });
   });
 
+  it("has no details for a restore entry", () => {
+    const [entry] = toHistoryEntries([activity({ action: "RESTORED", changes: null })], members);
+    expect(entry).toMatchObject({ action: "RESTORED", changes: [] });
+  });
+
   it("keeps an entry whose stored JSON has an unexpected shape, without details", () => {
     const entries = toHistoryEntries(
       [

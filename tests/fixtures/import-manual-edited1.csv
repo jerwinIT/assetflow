@@ -1,0 +1,15 @@
+name,domain,category,status,assignee,notes,
+Northwind main site,https://www.northwind-demo.example/,Website,Active,admin@assetflow.test,Primary marketing site,
+"Northwind, blog",blog.northwind-demo.example,website,needs attention,member@assetflow.test,"Two-line note:
+renew SSL in May",
+Tailspin hosting,,Hosting,Pending,,No domain and unassigned,
+Contoso Instagram,instagram.com/contoso-demo,SOCIAL_ACCOUNT,INACTIVE,MEMBER1@northwind.test,Domain with a path; enum values in caps,
+Fabrikam shop,shop.fabrikam-demo.example,Domain,,admin1@northwind.test,Empty status becomes Active,
+Duplicate apex,NORTHWIND-DEMO.EXAMPLE,Domain,,,Same domain as row 2 after normalizing,
+,missing-name.example,Website,Active,,Name is missing,
+Old server,old-server-demo.example,Server,Active,,Unknown category,
+Litware site,litware-demo.example,Website,Live,,Unknown status,
+Broken domain,not a domain,Website,,,Domain has spaces and no dot,
+Outside assignee,outsider-demo.example,Other,,someone@elsewhere.example,Assignee is not a workspace member,
+Kitchen sink,,Gadget,Unknown,nobody@nowhere.example,Several problems at once,
+Extra column,extra-demo.example,Other,,,Has one value too many,surprise

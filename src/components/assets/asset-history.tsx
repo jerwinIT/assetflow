@@ -11,6 +11,7 @@ const ACTION_TEXT: Record<HistoryEntry["action"], string> = {
   CREATED: "created this asset",
   UPDATED: "edited this asset",
   ARCHIVED: "archived this asset",
+  RESTORED: "restored this asset",
 };
 
 export function AssetHistory({ entries }: { entries: HistoryEntry[] }) {

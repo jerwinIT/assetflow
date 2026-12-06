@@ -6,7 +6,7 @@ import { toFieldErrors, type FormState } from "@/lib/action-result";
 import { ASSET_FORM_FIELDS, assetIdSchema, assetInputSchema } from "@/lib/validation/asset";
 import { requireOrgContext } from "@/server/context";
 import { GENERIC_ERROR, logServerError, type ServiceResult } from "@/server/errors";
-import { archiveAsset, createAsset, MESSAGES, updateAsset } from "@/server/services/asset.service";
+import { archiveAsset, createAsset, MESSAGES, restoreAsset, updateAsset } from "@/server/services/asset.service";
 
 // Every action: 1. requireOrgContext() (session + membership) -> 2. zod -> 3. service (permission
 // check, business rules, one transaction with the activity entry) -> redirect on success.
@@ -50,6 +50,18 @@ export async function archiveAssetAction(_prev: FormState, formData: FormData): 
   if (!result.ok) return toFormState(result);
 
   redirect(`/assets/${result.data.id}?saved=archived`);
+}
+
+export async function restoreAssetAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireOrgContext();
+
+  const id = assetIdSchema.safeParse(formData.get("assetId"));
+  if (!id.success) return { ok: false, error: MESSAGES.notFound };
+
+  const result = await callService("asset.restore", () => restoreAsset(ctx, id.data));
+  if (!result.ok) return toFormState(result);
+
+  redirect(`/assets/${result.data.id}?saved=restored`);
 }
 
 // --- helpers ---------------------------------------------------------------------------------------

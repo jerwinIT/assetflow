@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { ArchiveAssetButton } from "@/components/assets/archive-asset-button";
 import { AssetHistory } from "@/components/assets/asset-history";
+import { RestoreAssetButton } from "@/components/assets/restore-asset-button";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABEL } from "@/lib/assets";
@@ -22,6 +23,7 @@ const SAVED_MESSAGES: Record<string, string> = {
   updated: "Changes saved.",
   unchanged: "No changes to save.",
   archived: "Asset archived. It's now hidden from the asset list.",
+  restored: "Asset restored. It's back in the asset list.",
 };
 
 export default function AssetDetailPage({ params, searchParams }: PageProps<"/assets/[assetId]">) {
@@ -80,6 +82,10 @@ async function AssetDetail({ params, searchParams }: PageProps<"/assets/[assetId
             </Button>
             {can(ctx, "asset:archive") ? <ArchiveAssetButton assetId={asset.id} assetName={asset.name} /> : null}
           </div>
+        ) : can(ctx, "asset:restore") ? (
+          <div className="shrink-0">
+            <RestoreAssetButton assetId={asset.id} />
+          </div>
         ) : null}
       </header>
 
@@ -89,7 +95,8 @@ async function AssetDetail({ params, searchParams }: PageProps<"/assets/[assetId
           className="rounded-md bg-raised px-3 py-2 text-sm text-muted-foreground inset-ring inset-ring-border"
         >
           Archived on <span className="font-mono">{formatDateTime(asset.archivedAt)}</span>. Archived assets
-          are read-only and hidden from the asset list.
+          are read-only and hidden from the asset list
+          {can(ctx, "asset:restore") ? " until restored." : "; an admin can restore them."}
         </p>
       ) : null}
 

@@ -80,7 +80,8 @@ export function AssetListFilters({ query, members }: Props) {
         defaultValue={query.assignee}
         emptyOption="Anyone"
       />
-      {/* Keep the chosen sort when filters change (hidden: not a filter control). */}
+      {/* Keep the chosen view and sort when filters change (hidden: not filter controls). */}
+      {query.view !== "active" ? <input type="hidden" name="view" value={query.view} /> : null}
       {query.sort !== "updated" ? <input type="hidden" name="sort" value={query.sort} /> : null}
       <input type="hidden" name="dir" value={query.dir} />
       <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
