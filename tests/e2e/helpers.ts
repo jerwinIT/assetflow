@@ -3,14 +3,22 @@ import { expect, type Page } from "@playwright/test";
 // Shared steps for e2e specs (TEST database, synthetic users only).
 const PASSWORD = "e2e-test-password";
 
-export async function signUpWithWorkspace(page: Page, label: string) {
+// Signs up a fresh synthetic user (no workspace yet: lands on /onboarding).
+export async function signUp(page: Page, label: string, name = "Ada Demo") {
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const email = `e2e-${label}-${unique}@assetflow.test`;
   await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Demo");
-  await page.getByLabel("Work email").fill(`e2e-${label}-${unique}@assetflow.test`);
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
+  return { unique, email };
+}
+
+// Signs up and creates a workspace, so the user is its ADMIN.
+export async function signUpWithWorkspace(page: Page, label: string) {
+  const { unique } = await signUp(page, label);
   await page.getByLabel("Workspace name").fill("Northwind Digital");
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);

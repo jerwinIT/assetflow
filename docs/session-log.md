@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Task 2.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 2, Task 2.4: roles and permission checks |
+| What I completed | Final role set recorded in CLAUDE.md (Roles decision) and `docs/architecture.md` before coding: `ADMIN` and `MEMBER` only; both view, create and edit; only ADMIN archives and imports. `permissions.ts` gained `asset:import` (ADMIN only) for Tasks 3.2/3.3. Services already called `can()` before every read and write (Task 2.1); the UI hides Archive for members via the same `can()`. E2E can now create a member of an existing workspace through `tests/e2e/db.ts` (inserts a Membership row with `pg`, pinned as a devDependency at the version Prisma's adapter already used); `helpers.ts` split out `signUp()`. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 119 passed (unit: every action × role, allowed and denied, plus an unknown role; db: with `can()` mocked, each of create/edit/archive is refused with FORBIDDEN and writes no asset or activity, view returns nothing, and each works when permitted; a real MEMBER's archive is refused and writes no ARCHIVED entry). `npm run test:e2e`: 14 passed (new: admin sees Archive; a member of the same workspace sees role "Member", can edit and create, history shows them as actor, and is never offered Archive). |
+| What is still broken / uncertain | The member's archive error message ("Only admins can archive assets.") is not reachable in the UI because the button is hidden; it is covered at the service level only. Import permission is defined but nothing calls it until Task 3.2. The dashboard placeholder card text is unchanged (Task 3.1). |
+| Ideas parked | None |
+| Next exact task | Task 3.1: dashboard (plan first) |
+
+---
+
 ## 2026-12-05 (Task 2.3)
 
 | Field | Notes |

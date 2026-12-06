@@ -72,7 +72,7 @@ UI (src/app, src/components)
 | Archive assets | ✓ | — |
 | CSV import (preview and confirm) | ✓ | — |
 
-The user who creates an organization becomes its ADMIN. `permissions.ts` is the single place these rules live; the UI may hide actions, but the server is the authority. Final details are settled in Task 2.4.
+The user who creates an organization becomes its ADMIN. `permissions.ts` is the single place these rules live; the UI may hide actions, but the server is the authority. Settled in Task 2.4: these two roles only, no custom roles. Each row maps to a `can()` action (`asset:view`, `asset:create` / `asset:edit`, `asset:archive`, `asset:import`).
 
 ## Central organizationId scoping
 
