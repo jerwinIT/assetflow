@@ -67,6 +67,17 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
       return { items, total };
     },
 
+    // Dashboard (Task 3.1): active-asset counts per (status, category) pair, archived excluded.
+    // One grouped query, so the total, status and category figures always agree with each other.
+    countByStatusAndCategory: async () => {
+      const groups = await client.asset.groupBy({
+        by: ["status", "category"],
+        where: { archivedAt: null, ...scope },
+        _count: { _all: true },
+      });
+      return groups.map((g) => ({ status: g.status, category: g.category, count: g._count._all }));
+    },
+
     create: (data: AssetCreateData) =>
       client.asset.create({ data: { ...pickAssetFields(data), createdById: ctx.userId, ...scope } }),
 

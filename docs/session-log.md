@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Task 3.1)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 3, Task 3.1: dashboard |
+| What I completed | The dashboard shows the total, counts by status and counts by category for active assets, each row with a simple teal bar, and says that archived assets are not counted. One org-scoped `groupBy` in `assetRepo(ctx).countByStatusAndCategory()`; pure shaping in `src/server/services/dashboard.ts` (every status/category listed, zeros filled in, share for the bar); `getDashboardSummary(ctx)` checks `asset:view`. An empty workspace shows "No assets yet" with an "Add an asset" link instead of zero rows. Fixed a flaky locator in `assets.spec.ts`: since Task 2.3 the domain also appears in the history, so the check is now scoped to the details list. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 126 passed (unit: shaping, zeros, percentages; db: org A's counts match its seeded assets with 2 archived ones excluded, org B sees only its own, a MEMBER sees the same as an ADMIN, an empty org returns zeros). `npm run test:e2e`: 15 passed (new: a new workspace shows the empty state; after creating one Pending Hosting asset the dashboard shows total 1 and the right rows). |
+| What is still broken / uncertain | Not checked by eye in a browser at the four design widths; the layout is a one-column stack that becomes two columns from `md`. Counts are read on every page load (no caching), fine at MVP scale. |
+| Ideas parked | None (linking each row to the filtered asset list was offered and not taken) |
+| Next exact task | Task 3.2: CSV import preview (plan first) |
+
+---
+
 ## 2026-12-06 (Task 2.4)
 
 | Field | Notes |
