@@ -8,6 +8,8 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    // `prisma db seed` (npm run db:seed / db:seed:test). Node runs the TypeScript file natively.
+    seed: "node prisma/seed.ts",
   },
   datasource: {
     // Migrations use the session-mode pooler (DIRECT_URL), never the transaction pooler.

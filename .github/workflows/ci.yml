@@ -38,3 +38,41 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           DIRECT_URL: ${{ secrets.TEST_DIRECT_URL }}
+
+  # Playwright (Task 3.4): the full e2e suite against the TEST database, after `check` has applied
+  # migrations there. Builds the app and serves it on :3100 (playwright.config.ts); the global setup
+  # reseeds the synthetic organizations first.
+  e2e:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One e2e run at a time: every run reseeds the shared test database, and a second run's reseed
+    # would delete the first run's data mid-test. Queued runs wait instead of being cancelled.
+    concurrency:
+      group: e2e-test-database
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      # loadTestDatabaseEnv() reads these when CI=true (GitHub sets it); the webServer gets them,
+      # plus its own origin and a per-run secret, from playwright.config.ts.
+      - run: npm run test:e2e
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.TEST_DIRECT_URL }}
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
