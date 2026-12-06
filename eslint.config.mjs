@@ -9,7 +9,8 @@ const eslintConfig = defineConfig([
   // Everything else goes through services → org-scoped repositories (docs/architecture.md).
   {
     files: ["**/*.{ts,tsx,mts,js,mjs}"],
-    ignores: ["src/server/db/**"],
+    // prisma/seed.ts is database tooling (synthetic seed data), not app code.
+    ignores: ["src/server/db/**", "prisma/seed.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

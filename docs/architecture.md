@@ -9,7 +9,8 @@ assetflow/
 ├─ prisma/
 │  ├─ schema.prisma
 │  ├─ migrations/
-│  └─ seed.ts                      # synthetic data (Task 3.4)
+│  ├─ seed-data.ts                 # synthetic data (Task 3.4): two fictional agencies
+│  └─ seed.ts                      # writes it: `npm run db:seed` / `db:seed:test`
 ├─ src/
 │  ├─ app/                         # routing and UI only, kept thin
 │  │  ├─ (auth)/sign-in/  sign-up/

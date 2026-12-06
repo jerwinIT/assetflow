@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Task 3.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 3, Task 3.4: seed data and main-journey E2E test |
+| What I completed | `prisma/seed-data.ts` + `prisma/seed.ts`: two fictional agencies (Brightline Media: 3 users, 14 assets; Harbor & Pine Marketing: 2 users, 6 assets) covering every category and status, unassigned and archived assets, history entries, and one domain shared across the two orgs. Re-runnable (resets only its own orgs and users), refuses production. `npm run db:seed` / `db:seed:test`. Playwright `globalSetup` seeds the test database; `journey.spec.ts` signs in as the seeded admin → create → search (plus a cross-org isolation check) → edit → dashboard +1 → archive → dashboard back to start → Created/Edited/Archived history. CI: new `e2e` job running the full suite after `check`. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm run db:seed:test` twice in a row: same result. `npm test`: 172 passed. `npm run test:e2e`: 22 passed (new: the main journey). The CI `e2e` job has not run yet (needs a push). The dev database was not seeded by me (`npm run db:seed`). |
+| What is still broken / uncertain | Duplicate field ids: after client-side navigation, Next 16 keeps the earlier New asset form in the DOM (hidden), and its fields share ids (`field-status`, …) with the edit form, so a label can point at the hidden field. The journey loads the edit page directly to avoid it; the app itself is not fixed. Every e2e run (now also in CI) leaves sign-up users in the test database. A local e2e run at the same time as a CI e2e run would reseed under it. |
+| Ideas parked | Clean up e2e sign-up users in the test database (see Parking Lot) |
+| Next exact task | Review and merge Task 3.4 (check the CI e2e job), then Task 3.5: reliability review |
+
+---
+
 ## 2026-12-06 (Task 3.3)
 
 | Field | Notes |

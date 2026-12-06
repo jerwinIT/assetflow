@@ -14,6 +14,8 @@ const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Seeds the TEST database (prisma/seed.ts) before any spec runs; journey.spec.ts signs in as a seeded user.
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   // Every test signs up (password hashing) and talks to the hosted test database; with the default
   // of half the CPU cores, parallel sign-ups exceed their timeouts. 2 matches a GitHub runner.
