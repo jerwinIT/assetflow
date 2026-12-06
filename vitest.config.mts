@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 // Two projects (Node environment):
 // - unit: pure business-rule tests, no database, no env needed.
-// - db:   `*.db.test.ts` against the TEST database only. tests/setup/vitest-db.ts loads
+// - db:   `*.db.test.ts` (in src/, plus tests/setup/ for test tooling) against the TEST database only. tests/setup/vitest-db.ts loads
 //         .env.test.local (or CI secrets) and refuses the dev database. Files run one at a time
 //         because they share one database.
 // jsdom / Testing Library are added only when a task needs component tests.
@@ -32,7 +32,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "db",
-          include: ["src/**/*.db.test.ts"],
+          include: ["src/**/*.db.test.ts", "tests/setup/**/*.db.test.ts"],
           setupFiles: ["./tests/setup/vitest-db.ts"],
           fileParallelism: false,
           testTimeout: 30_000,
