@@ -173,7 +173,7 @@ model Verification {
 }
 
 // Audit log for asset changes (Task 2.1). Written in the same transaction as the change.
-// importJobId arrives with ImportJob (CSV import task).
+// importJobId (Task 3.3) is set on the CREATED entry of an asset saved by a CSV import.
 model AssetActivity {
   id             String         @id @default(cuid())
   organizationId String
@@ -181,19 +181,20 @@ model AssetActivity {
   actorId        String
   action         ActivityAction
   changes        Json? // UPDATED: { field: { from, to } }; CREATED: snapshot of initial values
+  importJobId    String? // set when the asset was created by a CSV import (same organization, checked in the service)
   createdAt      DateTime       @default(now())
 
   // Composite FK: the database rejects an activity that points at another organization's asset.
   asset        Asset        @relation(fields: [assetId, organizationId], references: [id, organizationId])
   organization Organization @relation(fields: [organizationId], references: [id])
   actor        User         @relation(fields: [actorId], references: [id])
+  importJob    ImportJob?   @relation(fields: [importJobId], references: [id])
 
   @@index([organizationId, assetId, createdAt])
 }
 
 // CSV import (Task 3.2: preview; Task 3.3: confirm). A preview saves no assets: the validated rows
 // and per-row errors live in `preview`, and confirm reads them from here (no re-upload, no file storage).
-// AssetActivity.importJobId arrives with confirm (Task 3.3).
 model ImportJob {
   id             String       @id @default(cuid())
   organizationId String
@@ -209,9 +210,10 @@ model ImportJob {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id])
-  createdBy    User         @relation("ImportCreatedBy", fields: [createdById], references: [id])
-  confirmedBy  User?        @relation("ImportConfirmedBy", fields: [confirmedById], references: [id])
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  createdBy    User            @relation("ImportCreatedBy", fields: [createdById], references: [id])
+  confirmedBy  User?           @relation("ImportConfirmedBy", fields: [confirmedById], references: [id])
+  activities   AssetActivity[]
 
   @@index([organizationId, createdAt])
 }

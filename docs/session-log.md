@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Task 3.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 3, Task 3.3: CSV import confirm and save |
+| What I completed | "Import N assets" button on the preview → `confirmImportAction` → `confirmImport(ctx, jobId)`. Rows come from `ImportJob.preview` (re-parsed), never from the client. One transaction: bulk-create the assets, one CREATED activity each tagged with `importJobId`, job → CONFIRMED (conditional update, so once only and race-safe). All-or-nothing duplicate rule: domains (archived included) and assignees are re-checked; any stale row → nothing saved, job FAILED, stale rows listed. Migration `import_confirm` (`AssetActivity.importJobId`). Success panel (imported/skipped counts, link to Assets); history shows "by CSV import". Rule recorded in CLAUDE.md → Decisions. Fixed the same Suspense-timing locator flake in `assets.spec.ts` for the notes line. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 172 passed (unit: stored-row re-parsing incl. tampered JSON, stale-row detection, history flag; db: happy path with activities, confirm twice, two concurrent confirms save once, other org = not found, member = forbidden, no valid rows, domain taken after preview incl. archived, assignee removed, rollback when the activity write fails). `npm run test:e2e`: 21 passed (new: confirm success flow; a domain added in another tab stops the import and shows the stale row). |
+| What is still broken / uncertain | Not checked by eye at the four design widths. The unique-constraint race path (domain taken during the transaction) is handled but not covered by a test. Previews never expire. Any admin of the org can confirm another admin's preview. |
+| Ideas parked | None |
+| Next exact task | Review and merge Task 3.3, then the next milestone task |
+
+---
+
 ## 2026-12-06 (Task 3.1)
 
 | Field | Notes |

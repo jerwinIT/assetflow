@@ -27,6 +27,7 @@ export type HistoryEntry = {
   action: ActivityAction;
   at: Date;
   actorName: string;
+  imported: boolean; // CREATED by a CSV import (Task 3.3)
   // CREATED: initial values that were set (from is null). UPDATED: changed fields. ARCHIVED: none.
   changes: HistoryChange[];
 };
@@ -36,6 +37,7 @@ export type StoredActivity = {
   action: ActivityAction;
   createdAt: Date;
   changes: unknown;
+  importJobId?: string | null;
   actor: { name: string };
 };
 
@@ -50,6 +52,7 @@ export function toHistoryEntries(activities: StoredActivity[], members: MemberNa
     action: activity.action,
     at: activity.createdAt,
     actorName: activity.actor.name,
+    imported: activity.importJobId != null,
     changes: readChanges(activity.action, activity.changes).map(({ field, from, to }) => ({
       field,
       label: FIELD_LABEL[field],

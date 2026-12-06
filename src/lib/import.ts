@@ -40,3 +40,10 @@ export type ImportPreview = ImportPreviewData & {
 
 // What POST /api/imports returns.
 export type ImportPreviewResponse = { ok: true; preview: ImportPreview } | { ok: false; error: string };
+
+// Confirm (Task 3.3): what the confirm Server Action returns to the import page.
+export type ImportConfirmed = { importJobId: string; fileName: string; imported: number; skipped: number };
+export type ImportConfirmState =
+  | { ok: true; result: ImportConfirmed }
+  // staleRows: rows that were valid at preview but no longer are (nothing was imported).
+  | { ok: false; error: string; staleRows?: ImportInvalidRow[] };

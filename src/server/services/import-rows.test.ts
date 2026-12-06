@@ -4,7 +4,14 @@ import { IMPORT_COLUMNS, type ImportColumn } from "@/lib/import";
 
 import { MESSAGES } from "./asset.service";
 import type { CsvDataRow } from "./import-csv";
-import { collectDomains, ROW_MESSAGES, validateImportRows, type ExistingDomains } from "./import-rows";
+import {
+  collectDomains,
+  findStaleRows,
+  readStoredValidRows,
+  ROW_MESSAGES,
+  validateImportRows,
+  type ExistingDomains,
+} from "./import-rows";
 
 let nextRow = 2;
 function row(cells: Partial<Record<ImportColumn, string>>, extraValues = 0): CsvDataRow {
@@ -152,5 +159,63 @@ describe("collectDomains", () => {
         row({ domain: "b.com" }),
       ]),
     ).toEqual(["a.com", "b.com"]);
+  });
+});
+
+// --- Confirm (Task 3.3) ----------------------------------------------------------------------------
+
+describe("readStoredValidRows", () => {
+  it("reads back exactly what the preview stored", () => {
+    nextRow = 2;
+    const preview = validate([
+      row({ name: "Main", domain: "main.com", category: "Website", assignee: "ada@northwind.test", notes: "x" }),
+      row({ name: "Bare", category: "Other" }),
+    ]);
+    // Round-trip through JSON, as ImportJob.preview is stored.
+    expect(readStoredValidRows(JSON.parse(JSON.stringify(preview)))).toEqual(preview.valid);
+  });
+
+  it("returns null for a malformed or tampered preview, so nothing is saved", () => {
+    expect(readStoredValidRows(null)).toBeNull();
+    expect(readStoredValidRows({ valid: "nope" })).toBeNull();
+    const row = { rowNumber: 2, assigneeName: null };
+    const values = { name: "A", domain: null, category: "OTHER", status: "ACTIVE", assigneeId: null, notes: null };
+    expect(readStoredValidRows({ valid: [{ ...row, values: { ...values, category: "SERVER" } }] })).toBeNull();
+    expect(readStoredValidRows({ valid: [{ ...row, values: { ...values, name: "" } }] })).toBeNull();
+    expect(readStoredValidRows({ valid: [{ ...row, values: { ...values, domain: "not a domain" } }] })).toBeNull();
+    expect(readStoredValidRows({ valid: [] })).toEqual([]);
+  });
+});
+
+describe("findStaleRows", () => {
+  const stored = (rowNumber: number, name: string, domain: string | null, assigneeId: string | null) => ({
+    rowNumber,
+    assigneeName: null,
+    values: { name, domain, category: "DOMAIN" as const, status: "ACTIVE" as const, assigneeId, notes: null },
+  });
+  const rows = [
+    stored(2, "Fine", "fine.com", "u-ada"),
+    stored(3, "Taken", "taken.com", null),
+    stored(4, "Archived", "old.com", null),
+    stored(5, "Left", null, "u-gone"),
+    stored(6, "Both", "taken2.com", "u-gone"),
+  ];
+  const existingDomains: ExistingDomains = new Map([
+    ["taken.com", { archived: false }],
+    ["old.com", { archived: true }],
+    ["taken2.com", { archived: false }],
+  ]);
+
+  it("lists rows whose domain was taken (archived included) or whose assignee left", () => {
+    expect(findStaleRows(rows, { memberIds: new Set(["u-ada"]), existingDomains })).toEqual([
+      { rowNumber: 3, name: "Taken", reasons: [MESSAGES.domainTaken] },
+      { rowNumber: 4, name: "Archived", reasons: [MESSAGES.domainTakenArchived] },
+      { rowNumber: 5, name: "Left", reasons: [ROW_MESSAGES.assigneeLeft] },
+      { rowNumber: 6, name: "Both", reasons: [MESSAGES.domainTaken, ROW_MESSAGES.assigneeLeft] },
+    ]);
+  });
+
+  it("is empty when nothing changed", () => {
+    expect(findStaleRows(rows.slice(0, 1), { memberIds: new Set(["u-ada"]), existingDomains })).toEqual([]);
   });
 });

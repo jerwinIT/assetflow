@@ -34,6 +34,7 @@ export function AssetHistory({ entries }: { entries: HistoryEntry[] }) {
           </time>
           <p>
             <span className="font-medium">{entry.actorName}</span> {ACTION_TEXT[entry.action]}
+            {entry.imported ? " by CSV import" : null}
           </p>
           {entry.changes.length > 0 ? (
             <ul className="flex flex-col gap-1 text-sm">

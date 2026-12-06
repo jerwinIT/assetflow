@@ -10,6 +10,8 @@ Source of truth for the schema built in Tasks 1.2 and 1.3. This is a **draft**: 
 
 **Task 3.2 status:** migration `import_job` adds `ImportJob` as drafted (RLS enabled) and its relations on `Organization` and `User`. `preview` holds `{ valid: [{ rowNumber, values, assigneeName }], invalid: [{ rowNumber, name, reasons }] }`, where `values` are the parsed asset fields (domain normalized, assignee resolved to a user id). `AssetActivity.importJobId` and the `activities` relation on `ImportJob` are added with confirm (Task 3.3).
 
+**Task 3.3 status:** migration `import_confirm` adds `AssetActivity.importJobId` (nullable, FK → `ImportJob`, `ON DELETE SET NULL`) and the `activities` relation on `ImportJob`, as drafted. No new table, so no RLS change. A plain FK, not composite: that the job is in the same organization is guaranteed by the confirm service, which only reads the job through the org-scoped `importRepo`. Confirm sets `status` CONFIRMED with `confirmedById`/`confirmedAt`, or FAILED when it saves nothing.
+
 ## MVP traceability
 
 | Model | MVP item (CLAUDE.md) |

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import { addMemberToAdminsWorkspace } from "./db";
-import { signUp, signUpWithWorkspace } from "./helpers";
+import { choose, signUp, signUpWithWorkspace } from "./helpers";
 
-// Task 3.2: CSV import preview against the TEST database. Rule details are covered by
-// src/server/services/import*.test.ts; these check the user flow and the route's responses.
+// Tasks 3.2 and 3.3: CSV import preview and confirm against the TEST database. Rule details are
+// covered by src/server/services/import*.test.ts; these check the user flow and the route's responses.
 
 const MB = 1024 * 1024;
 const csv = (text: string, name = "assets.csv") => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
@@ -48,6 +48,75 @@ test("an admin previews a CSV and sees valid and invalid rows; nothing is saved"
   // Preview only: the workspace still has no assets.
   await page.goto("/assets");
   await expect(page.getByTestId("assets-empty")).toBeVisible();
+});
+
+test("an admin confirms the preview: valid rows are saved and marked as imported", async ({ page }) => {
+  await signUpWithWorkspace(page, "import-confirm");
+  await page.goto("/import");
+
+  await page.getByLabel("CSV file").setInputFiles(
+    csv(
+      "name,domain,category,status\n" +
+        "Contoso site,contoso.example,Website,Active\n" +
+        "Contoso handle,,Social account,Pending\n" +
+        "Broken,,Server,\n",
+      "contoso.csv",
+    ),
+  );
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-valid-count")).toHaveText("2");
+
+  // Nothing is saved until the explicit confirm.
+  await page.getByTestId("import-confirm").click();
+  const success = page.getByTestId("import-success");
+  await expect(success).toBeVisible();
+  await expect(page.getByTestId("import-imported-count")).toHaveText("2");
+  await expect(success).toContainText("contoso.csv");
+  await expect(page.getByTestId("import-skipped")).toContainText("1 row with problems was not imported");
+  await expect(page.getByTestId("import-confirm")).toHaveCount(0);
+
+  await success.getByRole("link", { name: "View assets" }).click();
+  await expect(page).toHaveURL(/\/assets$/);
+  const table = page.getByTestId("assets-table");
+  await expect(table.getByRole("link", { name: "Contoso site" })).toBeVisible();
+  await expect(table.getByRole("link", { name: "Contoso handle" })).toBeVisible();
+  await expect(table.getByRole("link", { name: "Broken" })).toHaveCount(0);
+
+  await table.getByRole("link", { name: "Contoso site" }).click();
+  await expect(page.getByTestId("history-entry")).toHaveCount(1);
+  await expect(page.getByTestId("history-entry")).toContainText("created this asset by CSV import");
+});
+
+test("a domain taken between preview and confirm stops the whole import", async ({ page }) => {
+  await signUpWithWorkspace(page, "import-stale");
+  await page.goto("/import");
+  await page.getByLabel("CSV file").setInputFiles(
+    csv("name,domain,category\nFabrikam,fabrikam.example,Domain\nOther,other.example,Domain\n"),
+  );
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-valid-count")).toHaveText("2");
+
+  // Meanwhile, the same domain is added by hand in another tab.
+  const other = await page.context().newPage();
+  await other.goto("/assets/new");
+  await other.getByLabel("Name").fill("Fabrikam (manual)");
+  await other.getByLabel("Domain").fill("fabrikam.example");
+  await choose(other, "Category", "Domain");
+  await other.getByRole("button", { name: "Create asset" }).click();
+  await expect(other).toHaveURL(/\?saved=created$/);
+  await other.close();
+
+  await page.getByTestId("import-confirm").click();
+  await expect(page.getByTestId("form-alert")).toHaveText(
+    "Nothing was imported: some rows changed since the preview. Check the file again.",
+  );
+  const stale = page.getByTestId("import-stale-table").locator("tbody tr");
+  await expect(stale).toHaveCount(1);
+  await expect(stale.first()).toContainText("Another asset in this workspace already uses this domain.");
+  await expect(page.getByTestId("import-confirm")).toHaveCount(0);
+
+  await page.goto("/assets");
+  await expect(page.getByTestId("assets-table").getByRole("link", { name: "Other" })).toHaveCount(0);
 });
 
 test("file-level problems show one clear error", async ({ page }) => {
