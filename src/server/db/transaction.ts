@@ -9,8 +9,10 @@ import { Prisma } from "./generated/prisma/client";
 export type Tx = Prisma.TransactionClient;
 export type DbClient = typeof db | Tx;
 
-export function runInTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.$transaction(fn);
+// `timeoutMs` raises Prisma's interactive-transaction timeout (default 5 s) for a known large
+// write, such as a CSV import of up to 1,000 rows.
+export function runInTransaction<T>(fn: (tx: Tx) => Promise<T>, options?: { timeoutMs?: number }): Promise<T> {
+  return options?.timeoutMs ? db.$transaction(fn, { timeout: options.timeoutMs }) : db.$transaction(fn);
 }
 
 // Unique constraint violation (e.g. two assets with the same domain in one organization).

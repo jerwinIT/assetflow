@@ -16,6 +16,7 @@ export type ActivityCreateData = {
   assetId: string;
   action: ActivityAction;
   changes?: ActivityChanges;
+  importJobId?: string; // CSV import (Task 3.3): the job whose confirm created the asset
 };
 
 // Organization-scoped activity log. organizationId and actorId come from ctx only. The composite
@@ -28,6 +29,19 @@ export function activityRepo(ctx: OrgContext, client: DbClient = db) {
     create: ({ assetId, action, changes }: ActivityCreateData) =>
       client.assetActivity.create({
         data: { assetId, action, changes, actorId: ctx.userId, ...scope },
+      }),
+
+    // CSV import confirm (Task 3.3): one INSERT for all the imported assets' CREATED entries.
+    createMany: (rows: ActivityCreateData[]) =>
+      client.assetActivity.createMany({
+        data: rows.map(({ assetId, action, changes, importJobId }) => ({
+          assetId,
+          action,
+          changes,
+          importJobId,
+          actorId: ctx.userId,
+          ...scope,
+        })),
       }),
 
     // Oldest first (chronological), with the actor's name for the history UI (Task 2.3).

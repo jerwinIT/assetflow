@@ -9,7 +9,7 @@ import { can } from "@/server/permissions";
 
 export const metadata: Metadata = { title: "Import · AssetFlow" };
 
-// CSV import, preview step (Task 3.2). Admins only: the page checks the role for what it shows,
+// CSV import: preview (Task 3.2) and confirm (Task 3.3). Admins only: the page checks the role for what it shows,
 // and POST /api/imports checks it again (the server is the authority).
 export default function ImportPage() {
   return (
@@ -18,7 +18,8 @@ export default function ImportPage() {
         <p className="kicker">Workspace</p>
         <h1 className="page-title">Import assets</h1>
         <p className="text-muted-foreground">
-          Upload a CSV file to check it. Each row is validated like a new asset; nothing is saved at this step.
+          Upload a CSV file to check it. Each row is validated like a new asset; nothing is saved until you confirm
+          the import.
         </p>
       </header>
       <Suspense fallback={<div className="h-48 rounded-xl bg-raised" aria-hidden="true" />}>

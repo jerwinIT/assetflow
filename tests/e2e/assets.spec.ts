@@ -38,7 +38,8 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByTestId("saved-banner")).toHaveText("Asset created.");
   await expect(page.getByTestId("asset-name")).toHaveText("Northwind main site");
   await expect(page.getByRole("definition").getByText(domain, { exact: true })).toBeVisible(); // normalized
-  await expect(page.getByText("Main marketing site.")).toBeVisible();
+  // Scoped to the details: the history's Created entry also lists the notes.
+  await expect(page.getByRole("definition").getByText("Main marketing site.", { exact: true })).toBeVisible();
   // Select values were posted: category and assignee are saved
   await expect(page.getByText("Website").first()).toBeVisible();
   await expect(page.getByText(`e2e-assets-${unique}@assetflow.test`)).toBeVisible();

@@ -95,6 +95,13 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
       // is only updated if it belongs to ctx's organization.
       nullIfNotFound(client.asset.update({ where: { id, ...scope }, data: pickAssetFields(data) })),
 
+    // CSV import confirm (Task 3.3): one INSERT for every row, returning the created assets (the
+    // service builds their activity snapshots from these). Same field whitelist and scope as create.
+    createMany: (rows: AssetCreateData[]) =>
+      client.asset.createManyAndReturn({
+        data: rows.map((data) => ({ ...pickAssetFields(data), createdById: ctx.userId, ...scope })),
+      }),
+
     // Soft delete. Returns null when the asset does not exist in this organization.
     archive: (id: string, at: Date = new Date()) =>
       nullIfNotFound(client.asset.update({ where: { id, ...scope }, data: { archivedAt: at } })),

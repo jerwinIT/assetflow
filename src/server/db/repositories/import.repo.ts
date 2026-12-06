@@ -35,5 +35,20 @@ export function importRepo(ctx: OrgContext, client: DbClient = db) {
       }),
 
     findById: (id: string) => client.importJob.findFirst({ where: { id, ...scope } }),
+
+    // Confirm (Task 3.3): PREVIEWED -> CONFIRMED in one conditional UPDATE. Returns false when the
+    // job is missing, in another organization, or no longer PREVIEWED. Inside the confirm
+    // transaction the row lock makes a concurrent second confirm wait, then find nothing to update.
+    markConfirmed: async (id: string) =>
+      (
+        await client.importJob.updateMany({
+          where: { id, status: "PREVIEWED", ...scope },
+          data: { status: "CONFIRMED", confirmedById: ctx.userId, confirmedAt: new Date() },
+        })
+      ).count === 1,
+
+    // A confirm that saved nothing (stale rows or an error). Only a PREVIEWED job can fail.
+    markFailed: (id: string) =>
+      client.importJob.updateMany({ where: { id, status: "PREVIEWED", ...scope }, data: { status: "FAILED" } }),
   };
 }

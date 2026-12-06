@@ -42,6 +42,15 @@ describe("asset history formatting", () => {
     ]);
   });
 
+  it("marks an entry created by a CSV import (Task 3.3)", () => {
+    const [manual, imported] = toHistoryEntries(
+      [activity({ action: "CREATED" }), activity({ id: "act-2", action: "CREATED", importJobId: "job-1" })],
+      members,
+    );
+    expect(manual.imported).toBe(false);
+    expect(imported.imported).toBe(true);
+  });
+
   it("shows old and new values for an edit, in field order", () => {
     const [entry] = toHistoryEntries(
       [
