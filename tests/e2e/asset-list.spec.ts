@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { choose, signUpWithWorkspace } from "./helpers";
+import { choose, field, signUpWithWorkspace } from "./helpers";
 
 // Asset list journey (Task 2.2) against the TEST database: search, filter, sort, URL sharing and
 // the no-results state, in a fresh synthetic workspace.
 
 async function createAsset(page: Page, name: string, domain: string, category: string, status?: string) {
   await page.goto("/assets/new");
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Domain").fill(domain);
+  await field(page, "Name").fill(name);
+  await field(page, "Domain").fill(domain);
   await choose(page, "Category", category);
   if (status) await choose(page, "Status", status);
   await page.getByRole("button", { name: "Create asset" }).click();
@@ -38,14 +38,14 @@ test("search, filter and sort the asset list, with the view kept in the URL", as
   await expect(rowNames(page)).toHaveText(["Charlie hosting", "Bravo domain", "Alpha site"]);
 
   // Search by domain (normalized) keeps the sort
-  await page.getByLabel("Search").fill(`https://www.BRAVO-${unique}.example`);
+  await field(page, "Search").fill(`https://www.BRAVO-${unique}.example`);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(rowNames(page)).toHaveText(["Bravo domain"]);
   await expect(page).toHaveURL(/[?&]q=https/);
   await expect(page).toHaveURL(/sort=name&dir=desc/);
 
   // Filter by status
-  await page.getByLabel("Search").fill("");
+  await field(page, "Search").fill("");
   await choose(page, "Status", "Needs attention");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(/\/assets\?status=NEEDS_ATTENTION&sort=name&dir=desc$/);
@@ -54,7 +54,7 @@ test("search, filter and sort the asset list, with the view kept in the URL", as
   // The URL is shareable: a fresh load shows the same view, with the filter bar filled in
   await page.reload();
   await expect(rowNames(page)).toHaveText(["Bravo domain"]);
-  await expect(page.getByLabel("Status")).toHaveText("Needs attention");
+  await expect(field(page, "Status")).toHaveText("Needs attention");
 
   // No results, then clear filters (sort is kept)
   await choose(page, "Category", "Website");
@@ -63,7 +63,7 @@ test("search, filter and sort the asset list, with the view kept in the URL", as
   await page.getByTestId("assets-no-results").getByRole("link", { name: "Clear filters" }).click();
   await expect(page).toHaveURL(/\/assets\?sort=name&dir=desc$/);
   await expect(rowNames(page)).toHaveCount(3);
-  await expect(page.getByLabel("Status")).toHaveText("Any status");
+  await expect(field(page, "Status")).toHaveText("Any status");
 });
 
 test("a malformed shared link still opens the list", async ({ page }) => {

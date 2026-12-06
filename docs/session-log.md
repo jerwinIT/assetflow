@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-06 (Task 3.5)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 3, Task 3.5: reliability review (Gate B) |
+| What I completed | Reviewed the repo against the Definition of Done and playbook §4 (7 of 8 checklist items met; deployed journey not yet checked), then fixed the gaps. Closed Better Auth's HTTP endpoints (`/api/auth/*` → 404; they skipped our validation and any limit). Added a sign-in throttle (5 failures per email per 15 min, `SignInAttempt` table, migration `sign_in_attempt` with RLS), since Better Auth's limiter only covers its HTTP handler. Form field ids now come from `useId()` (the hidden earlier form Next keeps in the DOM shared ids with the visible one); e2e specs use a visible-only `field()` helper and the journey's full-load workaround is gone. Unexpected errors are `UNEXPECTED`, not `CONFLICT`. The upload route rejects a missing `Origin`. Decisions in CLAUDE.md; data model, Parking Lot (5 items) and playbook checklist updated. |
+| What I tested | `npm run lint`, `npm run typecheck`: clean. `npm test`: 179 passed (new: throttle rules against the test DB, import-confirm unique-constraint race, invalid-credentials detection). `npm run test:e2e`: 25 passed (new: auth endpoints closed incl. a doubled-slash path, throttle after 5 wrong passwords, labels point at their own visible field after client-side navigation, no-Origin upload refused). Migration applied to dev and test databases. Dev database reseeded; dashboard, list, detail, edit, new and import screenshotted at 375/768/1366/1440 with a headless browser: no horizontal page scroll, nothing broken. |
+| What is still broken / uncertain | Production: the `sign_in_attempt` migration applies on the next Vercel deploy; the main journey has not been run on the deployed app (manual smoke test). Import preview tables at 375 were not screenshotted (need an upload). The throttle can be used to lock a known email out for 15 minutes (parked). |
+| Ideas parked | Throttle by IP too; fuller server logs; one-workspace DB rule; import preview expiry; sidebar app shell |
+| Next exact task | Merge Task 3.5, run the production smoke test, tick the last checklist item, then the Milestone 3 review |
+
+---
+
 ## 2026-12-06 (Task 3.4)
 
 | Field | Notes |

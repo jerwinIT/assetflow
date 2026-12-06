@@ -217,3 +217,14 @@ model ImportJob {
 
   @@index([organizationId, createdAt])
 }
+
+// Sign-in throttle (Task 3.5). One row per FAILED sign-in, keyed by the normalized email. Not
+// organization data: it is checked before anyone is signed in. Rows older than the window are
+// pruned when a new failure is recorded; a successful sign-in clears that email's rows.
+model SignInAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}

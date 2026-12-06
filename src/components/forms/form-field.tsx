@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type * as React from "react";
 
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,9 @@ type FormFieldProps = Omit<React.ComponentProps<typeof Input>, "id" | "name"> & 
 
 // Label + input + inline error, wired with aria-invalid / aria-describedby (docs/design.md §4).
 export function FormField({ name, label, error, hint, className, ...props }: FormFieldProps) {
-  const id = `field-${name}`;
+  // Unique per rendered field (Task 3.5): Next keeps an earlier route's form in the DOM (hidden)
+  // after client-side navigation, so a fixed `field-${name}` id could point a label at that form.
+  const id = `field-${name}-${useId()}`;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");

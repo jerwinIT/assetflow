@@ -4,7 +4,14 @@ import { headers } from "next/headers";
 
 import type { SignInInput, SignUpInput } from "@/lib/validation/auth";
 import { auth } from "@/server/auth/auth";
-import { authErrorMessage, logServerError } from "@/server/errors";
+import { authErrorMessage, isInvalidCredentialsError, logServerError } from "@/server/errors";
+
+import {
+  clearSignInFailures,
+  isSignInThrottled,
+  recordSignInFailure,
+  THROTTLED_MESSAGE,
+} from "./sign-in-throttle";
 
 export type AuthResult = { ok: true } | { ok: false; error: string };
 
@@ -20,13 +27,21 @@ export async function signUpWithEmail(input: SignUpInput): Promise<AuthResult> {
   }
 }
 
+// Throttled (Task 3.5): too many recent wrong passwords for this email → refused before Better
+// Auth is called. The email is already trimmed and lowercased by signInSchema. Unknown emails are
+// counted the same way, so the response never reveals whether an account exists.
 export async function signInWithEmail(input: SignInInput): Promise<AuthResult> {
+  if (await isSignInThrottled(input.email)) return { ok: false, error: THROTTLED_MESSAGE };
+
   try {
     await auth.api.signInEmail({ body: input, headers: await headers() });
-    return { ok: true };
   } catch (error) {
+    if (isInvalidCredentialsError(error)) await recordSignInFailure(input.email);
     return { ok: false, error: authErrorMessage(error) };
   }
+
+  await clearSignInFailures(input.email);
+  return { ok: true };
 }
 
 export async function signOutCurrentSession(): Promise<void> {

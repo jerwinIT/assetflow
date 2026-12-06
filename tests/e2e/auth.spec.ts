@@ -31,6 +31,21 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+// Task 3.5: Better Auth's HTTP endpoints are closed, so nobody can skip the app's validation and
+// sign-in throttle by calling them directly. The forms (Server Actions) keep working.
+test("Better Auth's HTTP endpoints are closed", async ({ request }) => {
+  const email = uniqueEmail("http");
+  const signUpRes = await request.post("/api/auth/sign-up/email", {
+    data: { name: "x".repeat(5000), email, password: PASSWORD },
+  });
+  expect(signUpRes.status()).toBe(404);
+
+  for (const path of ["/api/auth/sign-in/email", "/api/auth/update-user", "/api/auth//sign-up/email"]) {
+    expect((await request.post(path, { data: { email, password: PASSWORD } })).status()).toBe(404);
+  }
+  expect((await request.get("/api/auth/get-session")).status()).toBe(404);
+});
+
 test("protected pages redirect signed-out visitors to sign-in", async ({ page }) => {
   for (const path of ["/dashboard", "/onboarding"]) {
     await page.goto(path);
@@ -89,6 +104,22 @@ test("sign-in with a wrong password shows an error and keeps the email", async (
   await signIn(page, email, "not-the-password");
   await expect(page.getByTestId("form-alert")).toHaveText("Email or password is incorrect.");
   await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+// Task 3.5: after 5 wrong passwords the email is throttled, even with the right password.
+test("repeated wrong passwords throttle sign-in for that email", async ({ page, context }) => {
+  const email = uniqueEmail("throttle");
+  await signUp(page, { name: "Throttle Test", email });
+  await context.clearCookies();
+
+  for (let i = 0; i < 5; i++) {
+    await signIn(page, email, `wrong-password-${i}`);
+    await expect(page.getByTestId("form-alert")).toHaveText("Email or password is incorrect.");
+  }
+
+  await signIn(page, email);
+  await expect(page.getByTestId("form-alert")).toHaveText(/Too many failed sign-in attempts/);
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 

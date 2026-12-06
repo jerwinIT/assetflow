@@ -25,9 +25,16 @@ export async function signUpWithWorkspace(page: Page, label: string) {
   return unique;
 }
 
+// A form field by its label, VISIBLE fields only. After client-side navigation Next keeps earlier
+// routes' forms in the DOM (hidden), and getByLabel matches hidden elements too, so "Name" or
+// "Status" could also find the sign-up, onboarding, filter or New asset form's field.
+export function field(page: Page, label: string, options?: { exact?: boolean }) {
+  return page.getByLabel(label, options).filter({ visible: true });
+}
+
 // Category / Status / Assignee are shadcn (Radix) selects: a labelled button that opens a listbox.
 export async function choose(page: Page, label: string, option: string) {
-  await page.getByLabel(label).click();
+  await field(page, label).click();
   await page.getByRole("option", { name: option, exact: true }).click();
-  await expect(page.getByLabel(label)).toHaveText(option);
+  await expect(field(page, label)).toHaveText(option);
 }

@@ -173,6 +173,15 @@ model ImportJob {
 
   @@index([organizationId, createdAt])
 }
+
+// Task 3.5: sign-in throttle. Not organization data (checked before anyone is signed in).
+model SignInAttempt {
+  id        String   @id @default(cuid())
+  email     String   // normalized (trimmed, lowercased); one row per FAILED sign-in
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
 ```
 
 ## Key rules
@@ -206,3 +215,8 @@ model ImportJob {
 
 ### Import jobs
 - `PREVIEWED` → `CONFIRMED` (or `FAILED`). Confirm must succeed only once and only within the same organization (atomic status check on `PREVIEWED`, details in Task 3.3).
+
+### Sign-in attempts (Task 3.5)
+- One `SignInAttempt` row per failed sign-in, keyed by the normalized email (unknown emails count too).
+- 5 failures within 15 minutes refuse further sign-ins for that email until the oldest leaves the window; a successful sign-in deletes that email's rows; older rows are pruned when a new failure is recorded.
+- No foreign key to `user`, so an unknown email can be counted without revealing whether an account exists.

@@ -1,7 +1,17 @@
 import { APIError } from "better-auth/api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { authErrorMessage, GENERIC_ERROR } from "./errors";
+import { authErrorMessage, GENERIC_ERROR, isInvalidCredentialsError } from "./errors";
+
+describe("isInvalidCredentialsError", () => {
+  it("is true only for Better Auth's wrong email/password code", () => {
+    expect(
+      isInvalidCredentialsError(new APIError("UNAUTHORIZED", { code: "INVALID_EMAIL_OR_PASSWORD" })),
+    ).toBe(true);
+    expect(isInvalidCredentialsError(new APIError("TOO_MANY_REQUESTS"))).toBe(false);
+    expect(isInvalidCredentialsError(new Error("INVALID_EMAIL_OR_PASSWORD"))).toBe(false);
+  });
+});
 
 describe("authErrorMessage", () => {
   afterEach(() => vi.restoreAllMocks());

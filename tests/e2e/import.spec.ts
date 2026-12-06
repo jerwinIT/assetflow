@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { addMemberToAdminsWorkspace } from "./db";
-import { choose, signUp, signUpWithWorkspace } from "./helpers";
+import { choose, field, signUp, signUpWithWorkspace } from "./helpers";
 
 // Tasks 3.2 and 3.3: CSV import preview and confirm against the TEST database. Rule details are
 // covered by src/server/services/import*.test.ts; these check the user flow and the route's responses.
@@ -15,7 +15,7 @@ test("an admin previews a CSV and sees valid and invalid rows; nothing is saved"
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Import" }).click();
   await expect(page).toHaveURL(/\/import$/);
 
-  await page.getByLabel("CSV file").setInputFiles(
+  await field(page, "CSV file").setInputFiles(
     csv(
       "name,domain,category,status,notes\n" +
         "Northwind site,https://www.northwind.example/,Website,Active,\n" +
@@ -54,7 +54,7 @@ test("an admin confirms the preview: valid rows are saved and marked as imported
   await signUpWithWorkspace(page, "import-confirm");
   await page.goto("/import");
 
-  await page.getByLabel("CSV file").setInputFiles(
+  await field(page, "CSV file").setInputFiles(
     csv(
       "name,domain,category,status\n" +
         "Contoso site,contoso.example,Website,Active\n" +
@@ -90,7 +90,7 @@ test("an admin confirms the preview: valid rows are saved and marked as imported
 test("a domain taken between preview and confirm stops the whole import", async ({ page }) => {
   await signUpWithWorkspace(page, "import-stale");
   await page.goto("/import");
-  await page.getByLabel("CSV file").setInputFiles(
+  await field(page, "CSV file").setInputFiles(
     csv("name,domain,category\nFabrikam,fabrikam.example,Domain\nOther,other.example,Domain\n"),
   );
   await page.getByRole("button", { name: "Check file" }).click();
@@ -123,16 +123,16 @@ test("file-level problems show one clear error", async ({ page }) => {
   await signUpWithWorkspace(page, "import-errors");
   await page.goto("/import");
 
-  await page.getByLabel("CSV file").setInputFiles(csv("name,category,owner\nA,Domain,x\n"));
+  await field(page, "CSV file").setInputFiles(csv("name,category,owner\nA,Domain,x\n"));
   await page.getByRole("button", { name: "Check file" }).click();
   await expect(page.getByTestId("form-alert")).toContainText('Unknown column "owner"');
 
-  await page.getByLabel("CSV file").setInputFiles(csv(""));
+  await field(page, "CSV file").setInputFiles(csv(""));
   await page.getByRole("button", { name: "Check file" }).click();
   await expect(page.getByTestId("form-alert")).toHaveText("The file is empty.");
 
   // Oversized: the page refuses before uploading...
-  await page.getByLabel("CSV file").setInputFiles(csv("a".repeat(MB + 1), "big.csv"));
+  await field(page, "CSV file").setInputFiles(csv("a".repeat(MB + 1), "big.csv"));
   await page.getByRole("button", { name: "Check file" }).click();
   await expect(page.getByTestId("form-alert")).toContainText("larger than 1 MB");
   await expect(page.getByTestId("import-preview")).toHaveCount(0);
@@ -140,6 +140,7 @@ test("file-level problems show one clear error", async ({ page }) => {
   // ...and the server refuses it too.
   const response = await page.request.post("/api/imports", {
     multipart: { file: csv("a".repeat(MB + 1), "big.csv") },
+    headers: { Origin: new URL(page.url()).origin },
   });
   expect(response.status()).toBe(413);
   expect(await response.json()).toEqual({ ok: false, error: expect.stringContaining("larger than 1 MB") });
@@ -165,6 +166,7 @@ test("a member has no import link, page or endpoint", async ({ page, browser }) 
 
   const response = await member.request.post("/api/imports", {
     multipart: { file: csv("name,category\nA,Domain\n") },
+    headers: { Origin: new URL(member.url()).origin },
   });
   expect(response.status()).toBe(403);
   expect(await response.json()).toEqual({ ok: false, error: "Only admins can import assets." });
@@ -174,8 +176,12 @@ test("a member has no import link, page or endpoint", async ({ page, browser }) 
 
 test("the import endpoint requires a session and a same-origin request", async ({ request }) => {
   const multipart = { file: csv("name,category\nA,Domain\n") };
-  expect((await request.post("/api/imports", { multipart })).status()).toBe(401);
+  const sameOrigin = { Origin: new URL(test.info().project.use.baseURL!).origin };
+  expect((await request.post("/api/imports", { multipart, headers: sameOrigin })).status()).toBe(401);
 
   const crossSite = await request.post("/api/imports", { multipart, headers: { Origin: "https://evil.example" } });
   expect(crossSite.status()).toBe(403);
+
+  // Task 3.5: no Origin header at all is refused too.
+  expect((await request.post("/api/imports", { multipart })).status()).toBe(403);
 });

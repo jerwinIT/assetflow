@@ -99,14 +99,14 @@ Asset information is scattered across spreadsheets and messages. Staff need a ce
 
 ### MVP acceptance checklist
 
-- [ ] A new user can sign in and reach the correct workspace.
-- [ ] A user can create, edit, view, archive, search, and filter assets.
-- [ ] Invalid input is rejected with understandable messages.
-- [ ] CSV import previews rows and reports invalid rows before committing.
-- [ ] Users cannot read or modify records belonging to another organization.
-- [ ] Important changes appear in the activity log.
-- [ ] The dashboard values match the underlying records.
-- [ ] The main user journey is covered by automated tests and works in the deployed app.
+- [x] A new user can sign in and reach the correct workspace.
+- [x] A user can create, edit, view, archive, search, and filter assets.
+- [x] Invalid input is rejected with understandable messages.
+- [x] CSV import previews rows and reports invalid rows before committing.
+- [x] Users cannot read or modify records belonging to another organization.
+- [x] Important changes appear in the activity log.
+- [x] The dashboard values match the underlying records.
+- [ ] The main user journey is covered by automated tests and works in the deployed app. *(Automated: `journey.spec.ts` in CI. Deployed: production smoke test still to do, Task 3.5.)*
 
 ---
 

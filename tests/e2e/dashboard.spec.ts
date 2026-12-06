@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, signUpWithWorkspace } from "./helpers";
+import { choose, field, signUpWithWorkspace } from "./helpers";
 
 // Dashboard (Task 3.1) against the TEST database: empty state for a new workspace, then counts
 // after creating an asset.
@@ -13,7 +13,7 @@ test("dashboard shows the empty state, then counts a new asset", async ({ page }
 
   await page.getByRole("link", { name: "Add an asset" }).click();
   await expect(page).toHaveURL(/\/assets\/new$/);
-  await page.getByLabel("Name", { exact: true }).fill("Northwind status page");
+  await field(page, "Name", { exact: true }).fill("Northwind status page");
   await choose(page, "Category", "Hosting");
   await choose(page, "Status", "Pending");
   await page.getByRole("button", { name: "Create asset" }).click();

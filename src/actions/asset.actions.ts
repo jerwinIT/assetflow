@@ -66,7 +66,7 @@ async function callService<T>(where: string, run: () => Promise<ServiceResult<T>
     return await run();
   } catch (error) {
     logServerError(where, error);
-    return { ok: false, code: "CONFLICT", message: GENERIC_ERROR };
+    return { ok: false, code: "UNEXPECTED", message: GENERIC_ERROR };
   }
 }
 
