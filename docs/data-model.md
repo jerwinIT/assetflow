@@ -8,6 +8,8 @@ Source of truth for the schema built in Tasks 1.2 and 1.3. This is a **draft**: 
 
 **Task 2.1 status:** migration `asset_activity` adds `AssetActivity` as drafted (composite FK `(assetId, organizationId)` → `Asset`, RLS enabled) and the `activities` relations on `Asset`, `Organization` and `User`. `importJobId` and its relation are added with `ImportJob` (CSV import task). `changes` holds a snapshot for CREATED, `{ field: { from, to } }` for UPDATED, and nothing for ARCHIVED. Still to come: `ImportJob`.
 
+**Task 3.2 status:** migration `import_job` adds `ImportJob` as drafted (RLS enabled) and its relations on `Organization` and `User`. `preview` holds `{ valid: [{ rowNumber, values, assigneeName }], invalid: [{ rowNumber, name, reasons }] }`, where `values` are the parsed asset fields (domain normalized, assignee resolved to a user id). `AssetActivity.importJobId` and the `activities` relation on `ImportJob` are added with confirm (Task 3.3).
+
 ## MVP traceability
 
 | Model | MVP item (CLAUDE.md) |

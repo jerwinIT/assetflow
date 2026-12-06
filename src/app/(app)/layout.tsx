@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { requireOrgContext } from "@/server/context";
+import { can } from "@/server/permissions";
 import { getWorkspaceSummary } from "@/server/services/workspace.service";
 
 // Protected area. Every page in (app)/ ALSO calls requireOrgContext() itself: this layout only
@@ -17,8 +18,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       >
         Skip to content
       </a>
-      <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-8">
-        <div className="flex items-center gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-8">
+        <div className="flex items-center gap-4 sm:gap-6">
           <Link href="/dashboard" className="font-mono text-sm text-foreground">
             AssetFlow
           </Link>
@@ -29,6 +30,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/assets" className="text-muted-foreground hover:text-foreground">
               Assets
             </Link>
+            <Suspense fallback={null}>
+              <ImportNavLink />
+            </Suspense>
           </nav>
         </div>
         <Suspense fallback={<div className="h-10 w-48 rounded-md bg-raised" aria-hidden="true" />}>
@@ -37,6 +41,18 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </header>
       {children}
     </div>
+  );
+}
+
+// Shown to roles that can import (ADMIN). Hiding it is convenience only: /import and
+// POST /api/imports check the role themselves.
+async function ImportNavLink() {
+  const ctx = await requireOrgContext();
+  if (!can(ctx, "asset:import")) return null;
+  return (
+    <Link href="/import" className="text-muted-foreground hover:text-foreground">
+      Import
+    </Link>
   );
 }
 

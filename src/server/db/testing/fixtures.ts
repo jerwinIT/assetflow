@@ -55,6 +55,7 @@ export async function cleanupRun(tag: string) {
   const orgs = { name: { startsWith: `${tag} ` } };
   await db.assetActivity.deleteMany({ where: { organization: orgs } });
   await db.asset.deleteMany({ where: { organization: orgs } });
+  await db.importJob.deleteMany({ where: { organization: orgs } });
   await db.organization.deleteMany({ where: orgs }); // memberships cascade
   await db.user.deleteMany({ where: users }); // sessions/accounts cascade
 }

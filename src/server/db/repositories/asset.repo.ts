@@ -50,6 +50,14 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
         select: { id: true, archivedAt: true },
       }),
 
+    // CSV import (Task 3.2): which of these (normalized) domains this organization already uses,
+    // archived included, in one query.
+    findDomainsIn: (domains: string[]) =>
+      client.asset.findMany({
+        where: { domain: { in: domains }, ...scope },
+        select: { domain: true, archivedAt: true },
+      }),
+
     // Asset list (Task 2.2): one page of active assets matching the query, plus the total match
     // count. The two reads run in parallel without a shared snapshot; under concurrent writes the
     // total can be off by one for a moment, which the page tolerates.
