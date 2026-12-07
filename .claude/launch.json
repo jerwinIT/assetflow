@@ -6,6 +6,19 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-assistant-stub",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "dotenv",
+        "--no-expand",
+        "-v", "ASSISTANT_ENABLED=true",
+        "-v", "ASSISTANT_MODEL_PROVIDER=stub",
+        "-v", "BETTER_AUTH_URL=http://localhost:3001",
+        "--", "next", "dev", "-p", "3001"
+      ],
+      "port": 3001
     }
   ]
 }

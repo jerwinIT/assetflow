@@ -61,5 +61,35 @@ export function assistantProposalRepo(ctx: OrgContext, client: DbClient = db) {
       ).count === 1,
 
     findById: (id: string) => client.assistantProposal.findFirst({ where: { id, ...scope } }),
+
+    // Confirm (Task 4.3): PROPOSED → CONFIRMED, once only. Only the requester, inside this
+    // organization, before expiresAt. Run inside the confirm's transaction: the row lock makes a
+    // concurrent confirm wait, then find nothing to claim (the change it would make rolls back with
+    // this transaction if the asset write fails).
+    claim: async (id: string, now: Date = new Date()) =>
+      (
+        await client.assistantProposal.updateMany({
+          where: { id, status: "PROPOSED", createdById: ctx.userId, expiresAt: { gt: now }, ...scope },
+          data: { status: "CONFIRMED", decidedById: ctx.userId, decidedAt: now },
+        })
+      ).count === 1,
+
+    // PROPOSED → CANCELLED, by the requester only.
+    cancel: async (id: string, now: Date = new Date()) =>
+      (
+        await client.assistantProposal.updateMany({
+          where: { id, status: "PROPOSED", createdById: ctx.userId, ...scope },
+          data: { status: "CANCELLED", decidedById: ctx.userId, decidedAt: now },
+        })
+      ).count === 1,
+
+    // PROPOSED → FAILED after a confirm that saved nothing (stale asset, permission, validation).
+    markFailed: async (id: string, failure: { errorCode: string; problem: string }, now: Date = new Date()) =>
+      (
+        await client.assistantProposal.updateMany({
+          where: { id, status: "PROPOSED", createdById: ctx.userId, ...scope },
+          data: { status: "FAILED", ...failure, decidedById: ctx.userId, decidedAt: now },
+        })
+      ).count === 1,
   };
 }

@@ -267,6 +267,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: undo, editing a proposal before confirming, bulk actions (unless 4.1 put them in), chat history
 ```
 
+**Status (2026-12-07): done.** `/assistant` screen (request → proposal with old → new → Confirm / Cancel), nav link behind the flag and `can()`. Confirm claims the proposal once (conditional update), locks the asset row, applies the stale rule and runs the asset service's transaction cores, so validation and history come from the form code; history shows "via the assistant" (`AssetActivity.proposalId`). E2E for the assistant comes in Task 4.5. Details in `CLAUDE.md` → "AI assistant: screen and confirm (Task 4.3)".
+
 ### Task 4.4 — Limits, feature flag, failure states, AI action log
 ```
 TASK: Make the assistant safe to run and cheap to leave on. Plan first; wait for approval.

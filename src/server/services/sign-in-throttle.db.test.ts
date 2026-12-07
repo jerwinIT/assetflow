@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createRunTag, testDb as db } from "@/server/db/testing/fixtures";
 
@@ -13,6 +13,13 @@ import {
 // Sign-in throttle (Task 3.5) against the TEST database. Emails are tagged per run.
 const tag = createRunTag();
 const emailFor = (label: string) => `${tag}-${label}@assetflow.test`;
+
+// The first query in a fresh worker pays for the Prisma client's startup and the first connection.
+// recordFailure() is an interactive transaction, whose 2 s wait for a connection that cold start
+// could exceed (seen in full runs); warm up outside a transaction first.
+beforeAll(async () => {
+  await db.$queryRaw`SELECT 1`;
+});
 
 afterAll(async () => {
   await db.signInAttempt.deleteMany({ where: { email: { startsWith: `${tag}-` } } });
