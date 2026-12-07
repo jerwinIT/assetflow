@@ -233,6 +233,8 @@ OUT OF SCOPE: implementation, reminders, report export, autonomous or scheduled 
 ```
 **Done when:** you agree with each decision and it is recorded in `CLAUDE.md`, `docs/data-model.md` and `docs/architecture.md`.
 
+**Status (2026-12-07): done.** Decisions approved and recorded in `CLAUDE.md` → Decisions → "AI assistant: …" (actions and validation, references and data sent, provider, stored proposal, permissions, confirm, limits and key, model stub), `docs/data-model.md` (`AssistantProposal`, `AssetActivity.proposalId`) and `docs/architecture.md`. Provider: Anthropic Claude Haiku 5.5 via `@anthropic-ai/sdk` (added in Task 4.2).
+
 ### Task 4.2 — Proposal pipeline (server) with rejected-output tests
 ```
 TASK: Implement the proposal step per CLAUDE.md's assistant decisions. Plan first; wait for approval.
@@ -317,6 +319,8 @@ Plan: Task 4.4 builds the per-user and global daily caps and the flag; the owner
 3. Provider: Anthropic (Claude Haiku/Sonnet), OpenAI, or a provider-agnostic SDK (e.g. Vercel AI SDK)?
 4. Production: A as planned, or B now?
 5. The owner sets a provider-side monthly spend limit (dashboard setting).
+
+**Answered in Task 4.1 (2026-12-07):** the starting assumptions hold, with restore **in**. (1) Yes, one action per proposal; bulk stays parked. (2) Out. (3) Anthropic Claude Haiku 5.5 (`claude-haiku-5-5`) via `@anthropic-ai/sdk`. (4) A: off in production until Gate D. (5) Still the owner's step: set the monthly limit in the Claude Console on an AssetFlow-only workspace and key before a real key is used. Also decided: only the requester may confirm or cancel; caps 20 per user and 200 global per UTC day; 15-minute expiry; a unique first name matches a person.
 
 ---
 

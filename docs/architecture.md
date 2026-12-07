@@ -18,25 +18,27 @@ assetflow/
 │  │  ├─ (app)/                    # layout calls requireOrgContext()
 │  │  │  ├─ dashboard/
 │  │  │  ├─ assets/                # list; new/; [assetId]/ (detail + history); [assetId]/edit/
-│  │  │  └─ import/                # upload → preview → confirm
+│  │  │  ├─ import/                # upload → preview → confirm
+│  │  │  └─ assistant/             # request → proposal (old → new) → confirm / cancel (Milestone 4)
 │  │  └─ api/
 │  │     ├─ auth/[...all]/route.ts # Better Auth's handler (path confirmed, Task 1.3)
 │  │     └─ imports/route.ts       # CSV upload + preview (the only app Route Handler)
 │  ├─ components/
 │  │  ├─ ui/                       # shadcn/ui
-│  │  └─ assets/  dashboard/  import/
-│  ├─ actions/                     # Server Actions ("use server"), thin: asset.actions.ts, import.actions.ts, onboarding.actions.ts
+│  │  └─ assets/  dashboard/  import/  assistant/
+│  ├─ actions/                     # Server Actions ("use server"), thin: asset.actions.ts, import.actions.ts, onboarding.actions.ts, assistant.actions.ts
 │  ├─ lib/
 │  │  └─ validation/               # zod schemas, client-safe (forms reuse them; the server always re-validates)
 │  └─ server/                      # every module starts with `import "server-only"`
 │     ├─ db/
 │     │  ├─ client.ts              # Prisma client singleton: the only place it is created
 │     │  └─ repositories/          # asset.repo.ts, activity.repo.ts, import.repo.ts, dashboard.repo.ts
+│     ├─ ai/                       # ModelClient interface + anthropic and stub implementations (Milestone 4); the only place the API key is read
 │     ├─ auth/                     # Better Auth config (auth.ts), getSessionUser() (session.ts)
 │     ├─ context.ts                # requireOrgContext() → OrgContext (getOrgContext(): null instead of a redirect, for Route Handlers)
 │     ├─ permissions.ts            # can(ctx, action)
 │     ├─ errors.ts                 # NotFound / Forbidden / Validation → user-readable messages
-│     └─ services/                 # asset.service.ts, import.service.ts: business rules + transactions
+│     └─ services/                 # asset.service.ts, import.service.ts, assistant.service.ts: business rules + transactions
 ├─ tests/
 │  └─ e2e/                         # Playwright
 └─ (unit tests next to the code as *.test.ts, Vitest)
@@ -55,7 +57,8 @@ UI (src/app, src/components)
 
 - **Server Components (reads)** call services directly. They never import Prisma or repositories.
 - **Server Actions (mutations from the UI):** asset create, edit, archive; CSV import confirm; onboarding (create workspace). They live in `src/actions/` rather than `src/server/` because client components import them; they call into `src/server/**` and never touch Prisma. (How `"use server"` files interact with `server-only` is to be verified in the installed Next.js docs.)
-- **Route Handlers:** only where an HTTP endpoint is needed: the CSV upload/preview (`api/imports`) and Better Auth's own handler. Future webhooks or AI endpoints would also go here (out of scope now).
+- **Route Handlers:** only where an HTTP endpoint is needed: the CSV upload/preview (`api/imports`) and Better Auth's own handler. Future webhooks would also go here. The AI assistant needs no HTTP endpoint, so it uses Server Actions (below).
+- **AI assistant (Milestone 4, decisions in `CLAUDE.md` → AI assistant):** Server Actions `proposeAction(text)`, `confirmProposalAction(proposalId)` and `cancelProposalAction(proposalId)` → `assistant.service.ts`. Propose: flag check → `can(ctx, "assistant:use")` → zod parse of the text (1–500 chars) → daily caps (insert a `PENDING` proposal) → `ModelClient.propose()` (`src/server/ai/`) → strict zod parse of the model output → resolve asset/person names inside the org → `can()` for the proposed asset action → build `AssetInput` and parse it with `assetInputSchema` → store the proposal (nothing touches Asset or AssetActivity). Confirm: one `runInTransaction` that claims the proposal (conditional update), applies the stale-data rule and calls the asset service's transaction-taking core (e.g. `updateAssetInTx(ctx, tx, …, { proposalId })`); the public service functions wrap those same cores, so forms and assistant share validation and activity writes. The model only ever receives the fixed prompt, the schema and the user's text.
 - **Every entry point** does, in order:
   1. `requireOrgContext()` (session + membership)
   2. zod parse of the input (understandable errors)
@@ -73,8 +76,9 @@ UI (src/app, src/components)
 | Archive assets | ✓ | — |
 | Restore (unarchive) assets | ✓ | — |
 | CSV import (preview and confirm) | ✓ | — |
+| Use the AI assistant (Milestone 4) | ✓ | ✓ |
 
-The user who creates an organization becomes its ADMIN. `permissions.ts` is the single place these rules live; the UI may hide actions, but the server is the authority. Settled in Task 2.4: these two roles only, no custom roles. Each row maps to a `can()` action (`asset:view`, `asset:create` / `asset:edit`, `asset:archive`, `asset:restore`, `asset:import`).
+The user who creates an organization becomes its ADMIN. `permissions.ts` is the single place these rules live; the UI may hide actions, but the server is the authority. Settled in Task 2.4: these two roles only, no custom roles. Each row maps to a `can()` action (`asset:view`, `asset:create` / `asset:edit`, `asset:archive`, `asset:restore`, `asset:import`, and `assistant:use` from Task 4.2). The assistant can only propose what the role could do by hand: the proposed asset action is checked with `can()` when proposing and again when confirming, and only the requester may confirm or cancel.
 
 ## Central organizationId scoping
 
