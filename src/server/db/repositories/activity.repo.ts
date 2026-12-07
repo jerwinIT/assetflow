@@ -17,6 +17,7 @@ export type ActivityCreateData = {
   action: ActivityAction;
   changes?: ActivityChanges;
   importJobId?: string; // CSV import (Task 3.3): the job whose confirm created the asset
+  proposalId?: string; // AI assistant (Task 4.3): the proposal whose confirm made the change
 };
 
 // Organization-scoped activity log. organizationId and actorId come from ctx only. The composite
@@ -26,9 +27,9 @@ export function activityRepo(ctx: OrgContext, client: DbClient = db) {
   const scope = { organizationId: ctx.organizationId };
 
   return {
-    create: ({ assetId, action, changes }: ActivityCreateData) =>
+    create: ({ assetId, action, changes, proposalId }: ActivityCreateData) =>
       client.assetActivity.create({
-        data: { assetId, action, changes, actorId: ctx.userId, ...scope },
+        data: { assetId, action, changes, proposalId, actorId: ctx.userId, ...scope },
       }),
 
     // CSV import confirm (Task 3.3): one INSERT for all the imported assets' CREATED entries.

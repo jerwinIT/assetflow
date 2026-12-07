@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { isAssistantEnabled } from "@/server/ai/model-client";
 import { requireOrgContext } from "@/server/context";
 import { can } from "@/server/permissions";
 import { getWorkspaceSummary } from "@/server/services/workspace.service";
@@ -33,6 +34,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={null}>
               <ImportNavLink />
             </Suspense>
+            <Suspense fallback={null}>
+              <AssistantNavLink />
+            </Suspense>
           </nav>
         </div>
         <Suspense fallback={<div className="h-10 w-48 rounded-md bg-raised" aria-hidden="true" />}>
@@ -52,6 +56,18 @@ async function ImportNavLink() {
   return (
     <Link href="/import" className="text-muted-foreground hover:text-foreground">
       Import
+    </Link>
+  );
+}
+
+// Shown when the assistant is on and the role may use it (Task 4.3). Convenience only: /assistant
+// and the assistant's Server Actions check both themselves.
+async function AssistantNavLink() {
+  const ctx = await requireOrgContext();
+  if (!isAssistantEnabled() || !can(ctx, "assistant:use")) return null;
+  return (
+    <Link href="/assistant" className="text-muted-foreground hover:text-foreground">
+      Assistant
     </Link>
   );
 }

@@ -41,6 +41,11 @@ export default defineConfig({
       ...testDb,
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
+      // AI assistant (Milestone 4): the canned stub model, no API key. The stub refuses to run in
+      // production builds unless ASSISTANT_STUB_ALLOWED is set; only this test server sets it.
+      ASSISTANT_ENABLED: "true",
+      ASSISTANT_MODEL_PROVIDER: "stub",
+      ASSISTANT_STUB_ALLOWED: "true",
     },
   },
 });

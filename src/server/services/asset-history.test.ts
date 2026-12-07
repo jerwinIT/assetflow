@@ -51,6 +51,15 @@ describe("asset history formatting", () => {
     expect(imported.imported).toBe(true);
   });
 
+  it("marks an entry confirmed from an assistant proposal (Task 4.3)", () => {
+    const [manual, assisted] = toHistoryEntries(
+      [activity({ action: "ARCHIVED" }), activity({ id: "act-2", action: "ARCHIVED", proposalId: "prop-1" })],
+      members,
+    );
+    expect(manual.viaAssistant).toBe(false);
+    expect(assisted.viaAssistant).toBe(true);
+  });
+
   it("shows old and new values for an edit, in field order", () => {
     const [entry] = toHistoryEntries(
       [

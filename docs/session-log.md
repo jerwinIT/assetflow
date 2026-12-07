@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-07 (Task 4.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 4, Task 4.3: assistant screen, confirm and cancel |
+| What I completed | Migration `asset_activity_proposal` (`AssetActivity.proposalId`, applied to dev and test). Asset service split into transaction cores (`*AssetInTx`) that the forms and the assistant share. `assistant-confirm.service.ts`: confirm (requester only, org-scoped, `can()` re-checked, stored input re-parsed, conditional claim, asset row lock + stale rule, FAILED on any rollback) and cancel; `confirmProposalAction` / `cancelProposalAction`. History says "via the assistant". `/assistant` screen (empty, loading, proposal with old → new, blocked/error, success, cancelled) and a nav link behind the flag and `can()`. Playwright web server runs the stub model. `dev-assistant-stub` launch config. |
+| What I tested | `npm test` (295 passed, incl. 16 new db tests: update/create/archive/restore confirm, confirm twice, concurrent confirm, stale edit, archived since, domain taken since, role changed to MEMBER before archive, flag off, other org, other member, expired, cancel, BLOCKED), `npm run lint`, `npm run typecheck`, `npm run test:e2e` (25 passed; no assistant e2e yet). Manual check on dev with the stub: update proposal → confirm → history "edited this asset via the assistant"; malformed output shows the plain error; archive proposal → cancel. |
+| What is still broken / uncertain | `sign-in-throttle.db.test.ts` failed in full runs ("Unable to start a transaction in the given time"); a warm-up query before its first transaction fixes it, but why only after the new test file is not fully explained. Assistant e2e is Task 4.5. |
+| Ideas parked | None |
+| Next exact task | Task 4.4: limits, feature flag, failure states, AI action log |
+
+---
+
 ## 2026-12-07 (Task 4.2)
 
 | Field | Notes |

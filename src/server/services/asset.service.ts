@@ -7,7 +7,7 @@ import type { OrgContext } from "@/server/context";
 import { activityRepo } from "@/server/db/repositories/activity.repo";
 import { assetRepo } from "@/server/db/repositories/asset.repo";
 import { orgMembersRepo } from "@/server/db/repositories/membership.repo";
-import { isUniqueConstraintError, runInTransaction, type DbClient } from "@/server/db/transaction";
+import { isUniqueConstraintError, runInTransaction, type DbClient, type Tx } from "@/server/db/transaction";
 import type { AssetCategory, AssetStatus } from "@/server/db/types";
 import { fail, ok, type ServiceFailure, type ServiceResult } from "@/server/errors";
 import { can } from "@/server/permissions";
@@ -79,23 +79,41 @@ export async function listAssignableMembers(ctx: OrgContext) {
 }
 
 // --- Writes ------------------------------------------------------------------------------------
+// Each write has a transaction core (`*InTx`) that holds the rules: can(), the link checks and the
+// activity entry. The public functions below wrap a core in its own transaction for the forms; the
+// assistant's confirm (Task 4.3) calls the same cores inside its transaction with a proposalId, so
+// validation and history come from the same code either way.
+
+export type WriteOptions = { proposalId?: string };
 
 export async function createAsset(ctx: OrgContext, input: AssetInput): Promise<ServiceResult<{ id: string }>> {
-  if (!can(ctx, "asset:create")) return fail("FORBIDDEN", MESSAGES.forbidden);
-
   try {
-    return await runInTransaction(async (tx) => {
-      const problem = await checkLinks(ctx, tx, input);
-      if (problem) return problem;
-
-      const asset = await assetRepo(ctx, tx).create(input);
-      await activityRepo(ctx, tx).create({ assetId: asset.id, action: "CREATED", changes: snapshot(asset) });
-      return ok({ id: asset.id });
-    });
+    return await runInTransaction((tx) => createAssetInTx(ctx, tx, input));
   } catch (error) {
     if (isUniqueConstraintError(error)) return domainTaken(MESSAGES.domainTaken);
     throw error;
   }
+}
+
+export async function createAssetInTx(
+  ctx: OrgContext,
+  tx: Tx,
+  input: AssetInput,
+  options: WriteOptions = {},
+): Promise<ServiceResult<{ id: string }>> {
+  if (!can(ctx, "asset:create")) return fail("FORBIDDEN", MESSAGES.forbidden);
+
+  const problem = await checkLinks(ctx, tx, input);
+  if (problem) return problem;
+
+  const asset = await assetRepo(ctx, tx).create(input);
+  await activityRepo(ctx, tx).create({
+    assetId: asset.id,
+    action: "CREATED",
+    changes: snapshot(asset),
+    proposalId: options.proposalId,
+  });
+  return ok({ id: asset.id });
 }
 
 export type UpdateOutcome = { id: string; changed: boolean };
@@ -105,74 +123,100 @@ export async function updateAsset(
   id: string,
   input: AssetInput,
 ): Promise<ServiceResult<UpdateOutcome>> {
-  if (!can(ctx, "asset:edit")) return fail("FORBIDDEN", MESSAGES.forbidden);
-
   try {
-    return await runInTransaction(async (tx) => {
-      const assets = assetRepo(ctx, tx);
-      const before = await assets.findById(id);
-      if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
-      if (before.archivedAt) return fail("CONFLICT", MESSAGES.archived);
-
-      const changes = diffChanges(before, { ...before, ...input });
-      // Nothing changed: no write and no activity entry.
-      if (Object.keys(changes).length === 0) return ok({ id, changed: false });
-
-      const problem = await checkLinks(ctx, tx, input, { excludeAssetId: id, before });
-      if (problem) return problem;
-
-      const updated = await assets.update(id, input);
-      if (!updated) return fail("NOT_FOUND", MESSAGES.notFound);
-      await activityRepo(ctx, tx).create({ assetId: id, action: "UPDATED", changes });
-      return ok({ id, changed: true });
-    });
+    return await runInTransaction((tx) => updateAssetInTx(ctx, tx, id, input));
   } catch (error) {
     if (isUniqueConstraintError(error)) return domainTaken(MESSAGES.domainTaken);
     throw error;
   }
 }
 
+export async function updateAssetInTx(
+  ctx: OrgContext,
+  tx: Tx,
+  id: string,
+  input: AssetInput,
+  options: WriteOptions = {},
+): Promise<ServiceResult<UpdateOutcome>> {
+  if (!can(ctx, "asset:edit")) return fail("FORBIDDEN", MESSAGES.forbidden);
+
+  const assets = assetRepo(ctx, tx);
+  const before = await assets.findById(id);
+  if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
+  if (before.archivedAt) return fail("CONFLICT", MESSAGES.archived);
+
+  const changes = diffChanges(before, { ...before, ...input });
+  // Nothing changed: no write and no activity entry.
+  if (Object.keys(changes).length === 0) return ok({ id, changed: false });
+
+  const problem = await checkLinks(ctx, tx, input, { excludeAssetId: id, before });
+  if (problem) return problem;
+
+  const updated = await assets.update(id, input);
+  if (!updated) return fail("NOT_FOUND", MESSAGES.notFound);
+  await activityRepo(ctx, tx).create({ assetId: id, action: "UPDATED", changes, proposalId: options.proposalId });
+  return ok({ id, changed: true });
+}
+
+export type StateOutcome = { id: string; changed: boolean };
+
 export async function archiveAsset(ctx: OrgContext, id: string): Promise<ServiceResult<{ id: string }>> {
+  const result = await runInTransaction((tx) => archiveAssetInTx(ctx, tx, id));
+  return result.ok ? ok({ id }) : result;
+}
+
+export async function archiveAssetInTx(
+  ctx: OrgContext,
+  tx: Tx,
+  id: string,
+  options: WriteOptions = {},
+): Promise<ServiceResult<StateOutcome>> {
   if (!can(ctx, "asset:archive")) return fail("FORBIDDEN", MESSAGES.forbiddenArchive);
 
-  return runInTransaction(async (tx) => {
-    const assets = assetRepo(ctx, tx);
-    const before = await assets.findById(id);
-    if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
-    // Already archived (e.g. a second tab): nothing to do, and no duplicate activity entry.
-    if (before.archivedAt) return ok({ id });
+  const assets = assetRepo(ctx, tx);
+  const before = await assets.findById(id);
+  if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
+  // Already archived (e.g. a second tab): nothing to do, and no duplicate activity entry.
+  if (before.archivedAt) return ok({ id, changed: false });
 
-    const archived = await assets.archive(id);
-    if (!archived) return fail("NOT_FOUND", MESSAGES.notFound);
-    await activityRepo(ctx, tx).create({ assetId: id, action: "ARCHIVED" });
-    return ok({ id });
-  });
+  const archived = await assets.archive(id);
+  if (!archived) return fail("NOT_FOUND", MESSAGES.notFound);
+  await activityRepo(ctx, tx).create({ assetId: id, action: "ARCHIVED", proposalId: options.proposalId });
+  return ok({ id, changed: true });
 }
 
 // Unarchive: the asset returns to the list and dashboard with its last values (assignee kept,
 // as edit keeps an unchanged assignee).
 export async function restoreAsset(ctx: OrgContext, id: string): Promise<ServiceResult<{ id: string }>> {
+  const result = await runInTransaction((tx) => restoreAssetInTx(ctx, tx, id));
+  return result.ok ? ok({ id }) : result;
+}
+
+export async function restoreAssetInTx(
+  ctx: OrgContext,
+  tx: Tx,
+  id: string,
+  options: WriteOptions = {},
+): Promise<ServiceResult<StateOutcome>> {
   if (!can(ctx, "asset:restore")) return fail("FORBIDDEN", MESSAGES.forbiddenRestore);
 
-  return runInTransaction(async (tx) => {
-    const assets = assetRepo(ctx, tx);
-    const before = await assets.findById(id);
-    if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
-    // Already active (e.g. a second tab): nothing to do, and no duplicate activity entry.
-    if (!before.archivedAt) return ok({ id });
+  const assets = assetRepo(ctx, tx);
+  const before = await assets.findById(id);
+  if (!before) return fail("NOT_FOUND", MESSAGES.notFound);
+  // Already active (e.g. a second tab): nothing to do, and no duplicate activity entry.
+  if (!before.archivedAt) return ok({ id, changed: false });
 
-    const restored = await assets.restore(id);
-    if (!restored) return fail("NOT_FOUND", MESSAGES.notFound);
-    await activityRepo(ctx, tx).create({ assetId: id, action: "RESTORED" });
-    return ok({ id });
-  });
+  const restored = await assets.restore(id);
+  if (!restored) return fail("NOT_FOUND", MESSAGES.notFound);
+  await activityRepo(ctx, tx).create({ assetId: id, action: "RESTORED", proposalId: options.proposalId });
+  return ok({ id, changed: true });
 }
 
 // --- Rules shared by create and update -----------------------------------------------------------
 
 // AI assistant (Task 4.2): the same checks, read-only and outside a transaction, so a proposal is
 // blocked with the forms' messages before anyone is asked to confirm it. Confirm runs them again
-// inside its transaction (Task 4.3).
+// inside its transaction through the *InTx cores (Task 4.3).
 export function checkAssetLinks(
   ctx: OrgContext,
   input: AssetInput,

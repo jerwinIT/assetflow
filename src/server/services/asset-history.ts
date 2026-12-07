@@ -28,6 +28,7 @@ export type HistoryEntry = {
   at: Date;
   actorName: string;
   imported: boolean; // CREATED by a CSV import (Task 3.3)
+  viaAssistant: boolean; // confirmed from an AI assistant proposal (Task 4.3)
   // CREATED: initial values that were set (from is null). UPDATED: changed fields. ARCHIVED: none.
   changes: HistoryChange[];
 };
@@ -38,6 +39,7 @@ export type StoredActivity = {
   createdAt: Date;
   changes: unknown;
   importJobId?: string | null;
+  proposalId?: string | null;
   actor: { name: string };
 };
 
@@ -53,6 +55,7 @@ export function toHistoryEntries(activities: StoredActivity[], members: MemberNa
     at: activity.createdAt,
     actorName: activity.actor.name,
     imported: activity.importJobId != null,
+    viaAssistant: activity.proposalId != null,
     changes: readChanges(activity.action, activity.changes).map(({ field, from, to }) => ({
       field,
       label: FIELD_LABEL[field],

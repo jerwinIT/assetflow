@@ -36,6 +36,18 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
   return {
     findById: (id: string) => client.asset.findFirst({ where: { id, ...scope } }),
 
+    // Assistant confirm (Task 4.3): locks the asset's row until the transaction ends (call it with
+    // a transaction client), so a form edit or another confirm can't change it between the
+    // stale-data check and the write; they wait and then see the new values. Null when the asset
+    // is not in this organization.
+    lockById: async (id: string) => {
+      const rows = await client.$queryRaw<{ id: string; updatedAt: Date; archivedAt: Date | null }[]>`
+        SELECT "id", "updatedAt", "archivedAt" FROM "Asset"
+        WHERE "id" = ${id} AND "organizationId" = ${ctx.organizationId}
+        FOR UPDATE`;
+      return rows[0] ?? null;
+    },
+
     // Detail page: the asset plus the people it points at.
     findDetailById: (id: string) =>
       client.asset.findFirst({

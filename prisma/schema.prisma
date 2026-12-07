@@ -206,13 +206,15 @@ model AssetActivity {
   action         ActivityAction
   changes        Json? // UPDATED: { field: { from, to } }; CREATED: snapshot of initial values
   importJobId    String? // set when the asset was created by a CSV import (same organization, checked in the service)
+  proposalId     String? // set when the change was confirmed from an assistant proposal (Task 4.3; same organization, checked in the service)
   createdAt      DateTime       @default(now())
 
   // Composite FK: the database rejects an activity that points at another organization's asset.
-  asset        Asset        @relation(fields: [assetId, organizationId], references: [id, organizationId])
-  organization Organization @relation(fields: [organizationId], references: [id])
-  actor        User         @relation(fields: [actorId], references: [id])
-  importJob    ImportJob?   @relation(fields: [importJobId], references: [id])
+  asset        Asset              @relation(fields: [assetId, organizationId], references: [id, organizationId])
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  actor        User               @relation(fields: [actorId], references: [id])
+  importJob    ImportJob?         @relation(fields: [importJobId], references: [id])
+  proposal     AssistantProposal? @relation(fields: [proposalId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, assetId, createdAt])
 }
@@ -272,10 +274,11 @@ model AssistantProposal {
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id])
-  createdBy    User         @relation("ProposalCreatedBy", fields: [createdById], references: [id])
-  decidedBy    User?        @relation("ProposalDecidedBy", fields: [decidedById], references: [id])
-  asset        Asset?       @relation(fields: [assetId], references: [id])
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  createdBy    User            @relation("ProposalCreatedBy", fields: [createdById], references: [id])
+  decidedBy    User?           @relation("ProposalDecidedBy", fields: [decidedById], references: [id])
+  asset        Asset?          @relation(fields: [assetId], references: [id])
+  activities   AssetActivity[]
 
   @@index([organizationId, createdAt])
   @@index([createdById, createdAt]) // per-user daily cap (Task 4.4)
