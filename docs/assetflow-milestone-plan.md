@@ -204,11 +204,126 @@ Then verify the findings yourself and fix gaps before moving on.
 
 ---
 
-# After Milestone 3 (outline only; plan in detail when you get there)
+# Milestone 4 — AI assistant (Gate C)
+
+**Outcome:** A signed-in user types a plain-language request (e.g. "mark brightline-shop.example as needs attention and assign it to Leo"). The assistant proposes one structured action; the user sees old → new for each field and confirms; the existing asset services execute it. Nothing changes without that confirmation.
+
+**Exit condition (Gate C):** every AI-proposed action passes server-side schema validation, name resolution inside the user's organization, a `can()` permission check, a stored proposal and an explicit user confirmation before anything is written; a proposal can be confirmed only once; automated tests cover rejected model outputs (malformed, unknown fields, out-of-enum values, another org's asset or member, MEMBER attempting archive, expired or reused proposals); the CI e2e suite runs the flow with a stubbed model and no API key; production cost is bounded by a feature flag and hard usage caps.
+
+**Reminders:** not in this milestone (no renewal date in the data model; scheduled jobs need the owner's approval). Parked.
+
+### Task 4.1 — Assistant design (plan mode, no code)
+```
+Read CLAUDE.md (Decisions: Server Actions, Layering, Organization scoping, Roles, CSV import preview/confirm), docs/architecture.md and docs/data-model.md. Do NOT write code or install anything.
+
+TASK: Design the AI assistant for Milestone 4 (Gate C). Give me:
+1. The action set the assistant may propose, with one strict zod schema per action, reusing assetInputSchema field rules. Recommend which of create / update / archive / restore are in, and whether a proposal holds one action or several (bulk).
+2. How the model refers to assets and people: names/domains/emails as text, which the server resolves inside the user's org only; or ids sent to the model. What happens on zero or several matches.
+3. What data is sent to the model (request text, schema, any org data?) and why; the prompt-injection surface that follows.
+4. Provider and model options with trade-offs (cost per request, structured-output support, SDK vs plain fetch, data retention terms). Check current official docs for prices and model ids; do not guess. Ask me to choose.
+5. The stored proposal: a new model (fields, statuses, expiry, RLS) vs reusing ImportJob; how AssetActivity links to it; how history labels assistant changes.
+6. Permission rules: who may use the assistant; when can() is checked (at proposal and again at confirm).
+7. Confirm semantics: once only, expiry, stale-data rule when the asset changed after the proposal, and how confirm calls the existing services inside one transaction.
+8. Limits: request length, output tokens, timeout, per-user and global daily caps, feature flag, provider-side spend limit; where the API key lives.
+9. How tests and CI stub the model without a key.
+10. Assumptions and open questions.
+
+ACCEPTANCE CRITERIA: every decision traces to Gate C; no dependency installed; options named with trade-offs; decisions recorded in CLAUDE.md only after I approve.
+OUT OF SCOPE: implementation, reminders, report export, autonomous or scheduled AI actions, chat history/conversation memory, answering free-form questions about data.
+```
+**Done when:** you agree with each decision and it is recorded in `CLAUDE.md`, `docs/data-model.md` and `docs/architecture.md`.
+
+### Task 4.2 — Proposal pipeline (server) with rejected-output tests
+```
+TASK: Implement the proposal step per CLAUDE.md's assistant decisions. Plan first; wait for approval.
+
+ACCEPTANCE CRITERIA:
+- An entry point (requireOrgContext → zod parse of the request text → can() → service) sends the request to the model through a small server-only client with a real and a stub implementation
+- Model output is treated as untrusted: parsed and validated against the strict action schema (unknown fields, unknown actions and out-of-enum values rejected) before anything else happens
+- Asset and member references resolve inside the user's org only; another org's domain or email behaves as not found; ambiguous or missing matches produce a non-confirmable proposal with a plain reason
+- can() is checked for the proposed action (e.g. MEMBER + archive → refused with a plain message)
+- The proposal is stored with old and new values, its status and the model/usage metadata; nothing touches Asset or AssetActivity
+- Tests (unit + db, stubbed model): malformed JSON, empty/refusal output, unknown fields, wrong types, more actions than allowed, other org's asset and member, MEMBER archive, archived-asset edit, domain conflict, request too long
+OUT OF SCOPE: confirm/execute, UI beyond what's needed to call it, usage caps (4.4), real-provider e2e
+```
+
+### Task 4.3 — Review, confirm and execute
+```
+TASK: Build the assistant screen and the confirm step. Plan first; wait for approval.
+
+ACCEPTANCE CRITERIA:
+- The user enters a request and sees the proposal: the action, the target asset, and old → new per field (or the reason it can't be confirmed)
+- Confirm and Cancel; only the proposal id comes from the client
+- Confirm re-validates the stored action, re-checks can() and org scope, and executes through the existing asset service rules, so validation and the activity entry come from the same code as the manual forms
+- Once only (conditional status update, as in import confirm); expired, cancelled, other-org and already-confirmed proposals can't be confirmed
+- If the asset changed since the proposal (stale-data rule from 4.1), nothing is saved and the user is told to ask again
+- Asset history shows the change as made via the assistant
+- Loading, empty, success and failure states; nav link follows can()
+- db tests: confirm twice, concurrent confirm, stale asset, role changed to MEMBER before an archive confirm, cross-org
+OUT OF SCOPE: undo, editing a proposal before confirming, bulk actions (unless 4.1 put them in), chat history
+```
+
+### Task 4.4 — Limits, feature flag, failure states, AI action log
+```
+TASK: Make the assistant safe to run and cheap to leave on. Plan first; wait for approval.
+
+ACCEPTANCE CRITERIA:
+- Feature flag (server env); when off, the screen explains it's disabled and the entry points refuse without calling the model
+- Per-user and global daily request caps stored in the database (counted before the model call); request length and max output tokens enforced; model-call timeout
+- Provider errors, timeouts, caps and refusals map to plain messages (no provider text shown to the user)
+- Every request is recorded in the proposal log (who, when, outcome, model, tokens, latency, error code); server logs carry no request text or keys
+- API key is server-only, listed in .env.example, absent from CI
+- Tests for cap reached, flag off, timeout, provider error
+OUT OF SCOPE: billing, per-org plans, an admin usage dashboard, IP-based limits
+```
+
+### Task 4.5 — E2E with a stubbed model and Gate C review
+```
+TASK: Cover the assistant in Playwright and review it against Gate C. Plan first.
+
+ACCEPTANCE CRITERIA:
+- The stub model is selectable only outside production (refuses like the seed does) and returns canned outputs, including malformed ones
+- E2E: admin asks → sees old → new → confirms → asset and history updated; cancel changes nothing; second confirm refused; MEMBER archive request refused; malformed model output shows a plain error
+- Runs in the CI e2e job with no API key
+- Gate C review: each assistant entry point listed with evidence (file/test) for schema validation, org scoping, can() at propose and confirm, confirmation, once only, logging; gaps fixed
+- One manual run against the real provider on dev, noted in the session log
+OUT OF SCOPE: model quality evals, cross-browser, load testing
+```
+
+### Production cost (decision: A now, B at Gate D)
+The public demo has open sign-up and every model call costs money.
+
+| Option | Cost risk | Demo value |
+| --- | --- | --- |
+| A. Assistant off in production until Gate D (flag off; demo locally and in the video) | None | Lower until Gate D |
+| B. On in production behind a global daily cap and a provider-side spend limit | Bounded however many accounts sign up | High |
+| C. Move "protect demo sign-up" into Milestone 4 | Cuts junk accounts but does not bound cost by itself | Same as B |
+| D. On only for seeded demo orgs | Bounded, but the demo password is public, so caps are still needed | Medium |
+
+Plan: Task 4.4 builds the per-user and global daily caps and the flag; the owner sets a monthly spend limit in the provider console. The assistant stays off in production until Gate D, where turning it on (B) is a config decision. The global cap bounds cost, so "protect demo sign-up" stays parked for Milestone 5.
+
+### Starting assumptions for Task 4.1 (confirm or change there)
+- One action per proposal, no bulk (parked).
+- Action set: create, update, archive (archive ADMIN-only via `can()`); restore optional.
+- The model receives no org data, only the request text and the action schema; it names assets by name/domain and people by name/email, and the server resolves them inside the org. Asset notes never reach the prompt, and the model never sees ids.
+- Both roles may use the assistant; it can only propose what the role could do by hand.
+- Proposals expire after a short window (e.g. 15 minutes).
+- A new `AssistantProposal` table (RLS on) and an optional link on `AssetActivity`, like `importJobId`.
+- The one new dependency (an LLM SDK, or none with plain `fetch`) is chosen in 4.1 and added in 4.2.
+
+### Open questions (answer in Task 4.1)
+1. Is single-action-only acceptable for Gate C?
+2. Should the assistant also *find* assets by proposing a list filter (no write)? Default: out.
+3. Provider: Anthropic (Claude Haiku/Sonnet), OpenAI, or a provider-agnostic SDK (e.g. Vercel AI SDK)?
+4. Production: A as planned, or B now?
+5. The owner sets a provider-side monthly spend limit (dashboard setting).
+
+---
+
+# After Milestone 4 (outline only; plan in detail when you get there)
 
 | Milestone | Focus | Exit condition |
 | --- | --- | --- |
-| 4 — AI assistant (Gate C) | Natural-language request → proposed structured action, validated, permission-checked, user-confirmed. Optional: reminders. | AI actions never run without schema validation, authorization, and confirmation; tests cover rejected outputs. |
 | 5 — Deployment (Gate D) | Public demo, setup steps in the README that work for a stranger, no secrets exposed. | A stranger can follow the README and run it; the demo URL works. |
 | 6 — Portfolio (Gate E) | README, screenshots, short demo, architecture/data model diagram, honest case study with the disclosure text. | Case study complete. Then, and only then, start LeadPilot. |
 
