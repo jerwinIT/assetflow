@@ -170,12 +170,24 @@ export async function restoreAsset(ctx: OrgContext, id: string): Promise<Service
 
 // --- Rules shared by create and update -----------------------------------------------------------
 
+// AI assistant (Task 4.2): the same checks, read-only and outside a transaction, so a proposal is
+// blocked with the forms' messages before anyone is asked to confirm it. Confirm runs them again
+// inside its transaction (Task 4.3).
+export function checkAssetLinks(
+  ctx: OrgContext,
+  input: AssetInput,
+  update?: { excludeAssetId: string; before: { domain: string | null; assigneeId: string | null } },
+): Promise<ServiceFailure | null> {
+  return checkLinks(ctx, undefined, input, update);
+}
+
+
 // Checks the links the database can't enforce with a clear message: the assignee's membership and
 // the domain's uniqueness. On update, unchanged values are not re-checked (an assignee who has
 // since left the org may stay on an asset until someone changes it).
 async function checkLinks(
   ctx: OrgContext,
-  client: DbClient,
+  client: DbClient | undefined,
   input: AssetInput,
   update?: { excludeAssetId: string; before: { domain: string | null; assigneeId: string | null } },
 ): Promise<ServiceFailure | null> {

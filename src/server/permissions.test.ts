@@ -13,6 +13,7 @@ const EXPECTED: Record<Action, Record<Role, boolean>> = {
   "asset:archive": { ADMIN: true, MEMBER: false },
   "asset:restore": { ADMIN: true, MEMBER: false },
   "asset:import": { ADMIN: true, MEMBER: false },
+  "assistant:use": { ADMIN: true, MEMBER: true },
 };
 
 describe("can", () => {

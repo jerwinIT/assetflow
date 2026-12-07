@@ -55,6 +55,7 @@ export async function cleanUpOldE2eData(client: pg.Client, olderThan: Date): Pro
 
     await client.query(`DELETE FROM "AssetActivity" WHERE "organizationId" = ANY($1::text[])`, [orgs]);
     await client.query(`DELETE FROM "ImportJob" WHERE "organizationId" = ANY($1::text[])`, [orgs]);
+    await client.query(`DELETE FROM "AssistantProposal" WHERE "organizationId" = ANY($1::text[])`, [orgs]);
     const assets = await client.query(`DELETE FROM "Asset" WHERE "organizationId" = ANY($1::text[])`, [orgs]);
     await client.query(`DELETE FROM "Organization" WHERE "id" = ANY($1::text[])`, [orgs]); // memberships cascade
     await client.query(`DELETE FROM "SignInAttempt" WHERE "email" LIKE $1 AND "createdAt" < $2`, [

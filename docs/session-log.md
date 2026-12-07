@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-07 (Task 4.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 4, Task 4.2: proposal pipeline (server) with rejected-output tests |
+| What I completed | Migration `assistant_proposal` (table + 2 enums, RLS on; applied to dev and test). `@anthropic-ai/sdk` 1.17.0 pinned. `src/server/ai/`: strict action schema + provider JSON Schema + system prompt, `ModelClient` with Anthropic (Haiku 5.5, structured output, thinking off, effort low, 1024 tokens, 15 s, 1 retry, explicit key) and stub implementations, feature flag. `assistant:use` in `can()`. `assistant.service.ts` propose step with org-scoped resolution, `can()` for the proposed action, `assetInputSchema` + link checks; `proposeAction` Server Action. ESLint guardrail for the SDK. |
+| What I tested | `npm test` (278 passed: unit + db, incl. 31 new db tests and new unit tests for the schema, resolver, request text and stub), `npm run lint`, `npm run typecheck`, `npm run db:seed:test`. No e2e run (no UI change; seed and cleanup only gained a delete). No call to the real provider. |
+| What is still broken / uncertain | The provider schema (`{ proposal: anyOf }`) has not been sent to the real API yet: a "schema too complex" or format error would only show in the Task 4.5 manual run. `npm audit` reports 3 high findings in Prisma's `effect` dependency (pre-existing, not from the SDK). |
+| Ideas parked | None |
+| Next exact task | Task 4.3: assistant screen, confirm and cancel |
+
+---
+
 ## 2026-12-06 (Milestone 3 close-out)
 
 | Field | Notes |

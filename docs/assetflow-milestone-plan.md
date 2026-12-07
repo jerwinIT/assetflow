@@ -249,6 +249,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: confirm/execute, UI beyond what's needed to call it, usage caps (4.4), real-provider e2e
 ```
 
+**Status (2026-12-07): done.** `proposeAction` → `proposeAssistantAction` stores every request as an `AssistantProposal` (PENDING → PROPOSED / BLOCKED / ERROR) without touching assets or history. `@anthropic-ai/sdk` 1.17.0 pinned; stub client for tests and Playwright. No UI yet (Task 4.3). Details in `CLAUDE.md` → "AI assistant: proposal pipeline (Task 4.2)".
+
 ### Task 4.3 — Review, confirm and execute
 ```
 TASK: Build the assistant screen and the confirm step. Plan first; wait for approval.
