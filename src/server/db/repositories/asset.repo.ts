@@ -50,6 +50,18 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
         select: { id: true, archivedAt: true },
       }),
 
+    // AI assistant (Task 4.2): reference resolution, archived included (the service decides which
+    // state the action needs and explains a mismatch). Exact matches only, no fuzzy search.
+    findOneByDomain: (domain: string) => client.asset.findFirst({ where: { domain, ...scope } }),
+
+    // Exact name, case-insensitive (names are stored trimmed). `take` bounds an ambiguous match.
+    findManyByName: (name: string, take: number) =>
+      client.asset.findMany({
+        where: { name: { equals: name, mode: "insensitive" }, ...scope },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        take,
+      }),
+
     // CSV import (Task 3.2): which of these (normalized) domains this organization already uses,
     // archived included, in one query.
     findDomainsIn: (domains: string[]) =>

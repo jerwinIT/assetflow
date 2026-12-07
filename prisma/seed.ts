@@ -58,6 +58,7 @@ async function main() {
         // (memberships cascade) and the users (sessions and accounts cascade).
         await tx.assetActivity.deleteMany({ where: { organizationId: { in: orgIds } } });
         await tx.importJob.deleteMany({ where: { organizationId: { in: orgIds } } });
+        await tx.assistantProposal.deleteMany({ where: { organizationId: { in: orgIds } } });
         await tx.asset.deleteMany({ where: { organizationId: { in: orgIds } } });
         await tx.organization.deleteMany({ where: { id: { in: orgIds } } });
         await tx.user.deleteMany({ where: { id: { in: userIds } } });

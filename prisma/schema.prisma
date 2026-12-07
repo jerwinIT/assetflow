@@ -45,6 +45,25 @@ enum ImportStatus {
   FAILED
 }
 
+// AI assistant (Milestone 4, Task 4.2). Decisions: CLAUDE.md → AI assistant.
+enum AssistantProposalStatus {
+  PENDING // row inserted before the model call (request log; the daily caps count these in Task 4.4)
+  PROPOSED // valid, resolved and permitted: can be confirmed until expiresAt (Task 4.3)
+  BLOCKED // no match, several matches, not permitted, or validation failed (`problem` says why)
+  ERROR // model call failed, timed out, refused, or returned invalid output (`errorCode`)
+  CONFIRMED // executed once, in the same transaction as the asset change
+  CANCELLED // the requester cancelled it
+  FAILED // confirm attempted and nothing saved
+}
+
+enum AssistantAction {
+  CREATE
+  UPDATE
+  ARCHIVE
+  RESTORE
+  NONE // the model could not map the request; never confirmable
+}
+
 // Asset was moved forward to Task 1.3 (repository only); AssetActivity added in Task 2.1.
 model Organization {
   id        String   @id @default(cuid())
@@ -56,6 +75,7 @@ model Organization {
   assets      Asset[]
   activities  AssetActivity[]
   importJobs  ImportJob[]
+  proposals   AssistantProposal[]
 }
 
 model Membership {
@@ -86,10 +106,11 @@ model Asset {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  organization Organization    @relation(fields: [organizationId], references: [id])
-  assignee     User?           @relation("AssetAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  createdBy    User            @relation("AssetCreatedBy", fields: [createdById], references: [id])
+  organization Organization        @relation(fields: [organizationId], references: [id])
+  assignee     User?               @relation("AssetAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy    User                @relation("AssetCreatedBy", fields: [createdById], references: [id])
   activities   AssetActivity[]
+  proposals    AssistantProposal[]
 
   @@unique([id, organizationId]) // target of AssetActivity's composite FK
   @@unique([organizationId, domain]) // unique per org, archived included; NULLs never conflict
@@ -115,11 +136,13 @@ model User {
 
   // AssetFlow relations (not part of Better Auth's generated shape)
   memberships      Membership[]
-  assignedAssets   Asset[]         @relation("AssetAssignee")
-  createdAssets    Asset[]         @relation("AssetCreatedBy")
+  assignedAssets   Asset[]             @relation("AssetAssignee")
+  createdAssets    Asset[]             @relation("AssetCreatedBy")
   activities       AssetActivity[]
-  importsCreated   ImportJob[]     @relation("ImportCreatedBy")
-  importsConfirmed ImportJob[]     @relation("ImportConfirmedBy")
+  importsCreated   ImportJob[]         @relation("ImportCreatedBy")
+  importsConfirmed ImportJob[]         @relation("ImportConfirmedBy")
+  proposalsCreated AssistantProposal[] @relation("ProposalCreatedBy")
+  proposalsDecided AssistantProposal[] @relation("ProposalDecidedBy")
 
   @@unique([email])
   @@map("user")
@@ -222,6 +245,43 @@ model ImportJob {
 // Sign-in throttle (Task 3.5). One row per FAILED sign-in, keyed by the normalized email. Not
 // organization data: it is checked before anyone is signed in. Rows older than the window are
 // pruned when a new failure is recorded; a successful sign-in clears that email's rows.
+// AI assistant proposal and request log (Task 4.2). `assetId` is a plain FK, not composite (Prisma
+// can't make an optional relation over the required organizationId); the target is only ever
+// resolved and re-read through the org-scoped repositories. No raw model text is stored.
+model AssistantProposal {
+  id             String                  @id @default(cuid())
+  organizationId String
+  createdById    String
+  status         AssistantProposalStatus @default(PENDING)
+  requestText    String // the user's request, 1–500 characters
+  action         AssistantAction? // null until the model output is validated
+  assetId        String? // resolved target (update/archive/restore)
+  assetUpdatedAt DateTime? // the target's updatedAt at proposal time (stale-data rule at confirm)
+  input          Json? // resolved AssetInput the service receives (create/update)
+  before         Json? // display values for old → new (labels resolved)
+  after          Json?
+  problem        String? // plain reason for BLOCKED / FAILED (shown to the user)
+  errorCode      String? // ERROR / FAILED code (never provider text)
+  model          String? // e.g. "claude-haiku-5-5"
+  inputTokens    Int?
+  outputTokens   Int?
+  latencyMs      Int?
+  expiresAt      DateTime // createdAt + 15 minutes; checked at confirm
+  decidedById    String? // who confirmed or cancelled (always the requester)
+  decidedAt      DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  createdBy    User         @relation("ProposalCreatedBy", fields: [createdById], references: [id])
+  decidedBy    User?        @relation("ProposalDecidedBy", fields: [decidedById], references: [id])
+  asset        Asset?       @relation(fields: [assetId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([createdById, createdAt]) // per-user daily cap (Task 4.4)
+  @@index([createdAt]) // global daily cap (Task 4.4)
+}
+
 model SignInAttempt {
   id        String   @id @default(cuid())
   email     String

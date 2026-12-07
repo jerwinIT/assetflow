@@ -1,0 +1,65 @@
+import "server-only";
+
+import type { OrgContext } from "@/server/context";
+
+import { db } from "../client";
+import type { AssistantAction, AssistantProposalStatus } from "../generated/prisma/enums";
+import type { DbClient } from "../transaction";
+
+// Display values for old → new, keyed by field ("name", "status", "assigneeId", "archived"…).
+export type ProposalValues = Record<string, string | null>;
+
+// What the propose step writes when it finishes (PENDING → PROPOSED / BLOCKED / ERROR).
+export type ProposalOutcome = {
+  status: Extract<AssistantProposalStatus, "PROPOSED" | "BLOCKED" | "ERROR">;
+  action?: AssistantAction | null;
+  assetId?: string | null;
+  assetUpdatedAt?: Date | null;
+  input?: Record<string, string | null> | null;
+  before?: ProposalValues | null;
+  after?: ProposalValues | null;
+  problem?: string | null;
+  errorCode?: string | null;
+  model?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  latencyMs?: number | null;
+};
+
+const PROPOSAL_TTL_MS = 15 * 60 * 1000;
+
+// Organization-scoped assistant proposals. organizationId and createdById come from ctx only;
+// another organization's proposal behaves like a missing one (null).
+export function assistantProposalRepo(ctx: OrgContext, client: DbClient = db) {
+  const scope = { organizationId: ctx.organizationId };
+
+  return {
+    // Inserted BEFORE the model call: the request log (and, in Task 4.4, the daily caps' count).
+    createPending: (requestText: string, now: Date = new Date()) =>
+      client.assistantProposal.create({
+        data: {
+          requestText,
+          expiresAt: new Date(now.getTime() + PROPOSAL_TTL_MS),
+          createdById: ctx.userId,
+          ...scope,
+        },
+        select: { id: true, expiresAt: true },
+      }),
+
+    // PENDING → outcome. Only this user's PENDING row in this organization can be finished.
+    finish: async (id: string, outcome: ProposalOutcome) =>
+      (
+        await client.assistantProposal.updateMany({
+          where: { id, status: "PENDING", createdById: ctx.userId, ...scope },
+          data: {
+            ...outcome,
+            input: outcome.input ?? undefined,
+            before: outcome.before ?? undefined,
+            after: outcome.after ?? undefined,
+          },
+        })
+      ).count === 1,
+
+    findById: (id: string) => client.assistantProposal.findFirst({ where: { id, ...scope } }),
+  };
+}
