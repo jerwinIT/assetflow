@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: false,
   },
+  // `next dev` logs every Server Action call with its arguments (assistant request text, form
+  // fields). Server logs never carry user input (CLAUDE.md), so turn it off. Production never
+  // logged them.
+  logging: {
+    serverFunctions: false,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

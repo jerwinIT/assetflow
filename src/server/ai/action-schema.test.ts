@@ -89,6 +89,13 @@ describe("PROVIDER_OUTPUT_SCHEMA", () => {
     }
   });
 
+  it("never puts an enum next to a type array (the API rejects it; nullable enums use anyOf)", () => {
+    for (const node of nodes.filter((n) => "enum" in n)) {
+      expect(typeof node.type).toBe("string");
+      expect(node.enum as unknown[]).not.toContain(null);
+    }
+  });
+
   it("lists the same categories and statuses as the app", () => {
     const enums = nodes.filter((n) => Array.isArray(n.enum)).map((n) => (n.enum as unknown[]).filter((v) => v !== null));
     expect(enums).toContainEqual([...ASSET_CATEGORIES]);

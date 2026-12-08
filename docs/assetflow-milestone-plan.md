@@ -298,6 +298,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: model quality evals, cross-browser, load testing
 ```
 
+**Status (2026-12-08): done.** `tests/e2e/assistant.spec.ts` (stub model, fresh workspaces, CI with no key) covers ask → old → new → confirm with history, cancel, a replayed confirm refused by the server, MEMBER archive refused, and malformed output. `docs/gate-c-review.md` lists every entry point with file and test evidence; three gaps were fixed: logging (proposal id and code), the provider schema (a nullable enum the real API rejected), and `next dev` logging Server Action arguments. Manual run on dev against Haiku 5.5: 8 requests, about 2,100 in / 60 out tokens and under 2 s each (about $0.00024 per request). Details in `CLAUDE.md` → "AI assistant: e2e, Gate C review and the real-provider run (Task 4.5)".
+
 ### Production cost (decision: A now, B at Gate D)
 The public demo has open sign-up and every model call costs money.
 

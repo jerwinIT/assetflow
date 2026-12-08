@@ -119,7 +119,10 @@ export const PROVIDER_OUTPUT_SCHEMA = {
             name: { type: "string" },
             domain: nullableString,
             category: { type: "string", enum: [...ASSET_CATEGORIES] },
-            status: { type: ["string", "null"], enum: [...ASSET_STATUSES, null] },
+            // A nullable enum must be an anyOf: the API rejects `enum` next to a type array
+            // ("Enum value 'ACTIVE' does not match declared type ['string', 'null']"), found in
+            // the Task 4.5 run against the real provider.
+            status: { anyOf: [{ type: "string", enum: [...ASSET_STATUSES] }, { type: "null" }] },
             assignee: nullableString,
             notes: nullableString,
           },
