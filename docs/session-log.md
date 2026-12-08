@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-08 (Milestone 5 planning)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 5 (Gate D: deployment), planning only |
+| What I completed | Milestone 5 plan in `docs/assetflow-milestone-plan.md` (Tasks 5.1 security review, 5.2 demo data and sign-up cap, 5.3 assistant on in production, 5.4 README and stranger-setup test, 5.5 production smoke test and sign-off). Decisions in `CLAUDE.md` → "Public demo". Parking Lot: demo sign-up protection swapped in (Task 5.2); IP throttle, fuller error logs and reminders kept parked. |
+| What I tested | Nothing (docs only) |
+| What is still broken / uncertain | No README yet. Production has no demo data. The `cn` npm package behind the shadcn helper needs verifying (Task 5.1). |
+| Ideas parked | None |
+| Next exact task | Task 5.1: Gate D security review |
+
+---
+
 ## 2026-12-08 (Task 4.5)
 
 | Field | Notes |
