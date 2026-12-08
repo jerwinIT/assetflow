@@ -332,11 +332,87 @@ Plan: Task 4.4 builds the per-user and global daily caps and the flag; the owner
 
 ---
 
-# After Milestone 4 (outline only; plan in detail when you get there)
+# Milestone 5 — Deployment (Gate D)
+
+**Outcome:** A stranger can open the public demo, sign up, load realistic synthetic data and try every MVP flow, including the assistant; a developer can clone the repo and run it from the README alone; no secret is exposed in the repo, its history, the client bundle or the logs.
+
+**Exit condition (Gate D):** the production URL passes the smoke checklist (Task 5.5); a fresh clone set up by following the README word for word runs the app and the tests (Task 5.4); `docs/gate-d-review.md` shows the secrets, dependency and production-config checks with evidence and no open gaps; the parked Gate D items each have a recorded decision.
+
+**Starting point (2026-12-08):** production already deploys from `main` (Task 1.4) and passed a manual smoke test on 2026-12-06. There is no README. Production has no demo data (the seed refuses to run on Vercel), so a visitor lands in an empty workspace. The assistant is off in production (decision A). The shadcn `cn` helper comes from the npm package `cn` (0.5.2) rather than `clsx` + `tailwind-merge`; verify it in Task 5.1.
+
+**Decisions (approved 2026-12-08):**
+1. **Demo data:** open sign-up with an empty workspace, plus a synthetic sample CSV visitors can download from the Import page. No shared demo account (public password, vandalism, needs a reset job) and no "fill my workspace" button (new feature).
+2. **Sign-up spam:** a global daily sign-up cap counted from `user.createdAt` (like the assistant caps; no new table, no CAPTCHA, no dependency), plus a short "demo: don't enter real data" notice. Per-IP limits stay parked.
+3. **Assistant in production:** on (option B) with the existing caps (20 per user, 200 global per UTC day), after the owner sets a monthly spend limit in the Claude Console.
+4. **Other parked Gate D items:** sign-in throttle by IP, fuller server error logs and scheduled reminders stay parked.
+
+### Task 5.1 — Gate D security review
+```
+TASK: Review the repo and production configuration for exposed secrets and deployment risks. Review first, list findings, then fix gaps after I approve.
+
+ACCEPTANCE CRITERIA:
+- Whole git history scanned for secrets (git log -p with patterns for connection URLs, keys, tokens, passwords other than the committed seed password); no new tool
+- The built client bundle contains no server env names or values (only intentionally public ones, if any)
+- npm audit run and each finding judged; the `cn` package verified (publisher, source, what it does) or replaced
+- Owner confirms for assetflow-prod: Data API off, RLS on every table (including the Milestone 4 tables), Vercel env vars set for Production only, prod DB password letters and digits only
+- Server logs carry no request text, emails, connection strings or keys
+- The four parked Gate D items reviewed and decided in docs/parking-lot.md
+- Results with evidence in docs/gate-d-review.md
+OUT OF SCOPE: penetration testing, new security headers or tooling unless a finding requires it, IP-based limits
+```
+
+### Task 5.2 — Demo data and sign-up protection
+```
+TASK: Make the public demo usable and bound its abuse. Plan first; wait for approval.
+
+ACCEPTANCE CRITERIA:
+- A synthetic sample CSV (fictional names, .example domains, every category and status, some invalid rows to show validation) downloadable from the Import page
+- Global daily sign-up cap per UTC day counted from user.createdAt, checked on the server before calling Better Auth; over the cap → plain message, no account created; default set in code, overridable by server env (tests raise it)
+- A short demo notice ("demo: don't enter real data") on the public pages
+- Tests: cap reached, cap not reached, sample CSV previews with the expected valid/invalid counts
+OUT OF SCOPE: CAPTCHA, email verification, IP limits, shared demo account, scheduled cleanup of demo accounts
+```
+
+### Task 5.3 — Assistant on in production
+```
+TASK: Turn the assistant on in production (decision B). Plan first.
+
+ACCEPTANCE CRITERIA:
+- Owner sets a monthly spend limit in the Claude Console on an AssetFlow-only workspace and key, then sets ANTHROPIC_API_KEY and ASSISTANT_ENABLED=true in Vercel Production only (ASSISTANT_MODEL_PROVIDER unset or anthropic; no stub variables)
+- Verified the stub cannot run on Vercel and the caps are the defaults
+- One real request proposed and confirmed on production; history shows "via the assistant"
+- CLAUDE.md and .env.example updated (production no longer off)
+OUT OF SCOPE: model changes, prompt changes, higher caps
+```
+
+### Task 5.4 — README and stranger-setup test
+```
+TASK: Write the README and prove a stranger can follow it. Plan first.
+
+ACCEPTANCE CRITERIA:
+- README: what AssetFlow is (with the portfolio disclosure), demo URL, stack, features, local setup (Node 24, two Supabase projects with the Data API off, .env and .env.test.local, migrate, seed, dev server, sign-in as a seeded user), tests (unit, db, e2e), deployment notes (Vercel, prod Supabase, env vars), project docs links
+- A fresh clone in a scratch folder set up by following the README word for word: install, migrate, seed, dev server, npm test, npm run test:e2e; every step that fails is fixed in the README
+- No secret values in the README
+OUT OF SCOPE: screenshots, demo video, case study, architecture diagram (Gate E)
+```
+
+### Task 5.5 — Production smoke test and Gate D sign-off
+```
+TASK: Check the live demo end to end and close Gate D.
+
+ACCEPTANCE CRITERIA:
+- On the production URL: /api/health ok; sign up → onboarding → import the sample CSV (preview, confirm) → search, edit, archive, restore → dashboard figures match → assistant request confirmed → sign out; no console errors
+- Sign-up cap message seen (in tests; not by flooding production)
+- docs/gate-d-review.md completed; session log and milestone review written
+OUT OF SCOPE: load testing, uptime monitoring, custom domain
+```
+
+---
+
+# After Milestone 5 (outline only; plan in detail when you get there)
 
 | Milestone | Focus | Exit condition |
 | --- | --- | --- |
-| 5 — Deployment (Gate D) | Public demo, setup steps in the README that work for a stranger, no secrets exposed. | A stranger can follow the README and run it; the demo URL works. |
 | 6 — Portfolio (Gate E) | README, screenshots, short demo, architecture/data model diagram, honest case study with the disclosure text. | Case study complete. Then, and only then, start LeadPilot. |
 
 ---
