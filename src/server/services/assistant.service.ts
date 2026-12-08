@@ -21,7 +21,7 @@ import {
 } from "@/server/db/repositories/assistant-proposal.repo";
 import { orgMembersRepo } from "@/server/db/repositories/membership.repo";
 import type { AssistantAction } from "@/server/db/types";
-import { fail, ok, type ServiceFailure, type ServiceResult } from "@/server/errors";
+import { fail, logServerError, logServerEvent, ok, type ServiceFailure, type ServiceResult } from "@/server/errors";
 import { can, type Action } from "@/server/permissions";
 
 import { checkAssetLinks, MESSAGES as ASSET_MESSAGES } from "./asset.service";
@@ -128,7 +128,8 @@ export async function proposeAssistantAction(
   const limit = await dailyLimitReached(ctx, options.caps ?? dailyCaps(), startOfUtcDay(now));
   if (limit) {
     const message = limit === "DAILY_LIMIT_USER" ? ASSISTANT_MESSAGES.userLimit : ASSISTANT_MESSAGES.globalLimit;
-    await proposals.createRefused(text.data, limit, message, now);
+    const refused = await proposals.createRefused(text.data, limit, message, now);
+    logServerEvent("assistant.propose", { proposal: refused.id, code: limit });
     return fail("FORBIDDEN", message);
   }
 
@@ -137,6 +138,8 @@ export async function proposeAssistantAction(
   const finish = async (resolution: Resolution, usage: ModelUsage | null) => {
     const { assetName = null, ...outcome } = resolution;
     await proposals.finish(pending.id, { ...outcome, ...usageFields(usage) });
+    // Server logs: the proposal id and code only, never the request text.
+    if (outcome.status === "ERROR") logServerEvent("assistant.propose", { proposal: pending.id, code: outcome.errorCode });
     return ok<ProposalView>({
       id: pending.id,
       status: outcome.status,
@@ -169,6 +172,7 @@ export async function proposeAssistantAction(
   } catch (error) {
     // Best effort: the row records that this request failed; the entry point shows the generic message.
     await proposals.finish(pending.id, { status: "ERROR", errorCode: "UNEXPECTED" }).catch(() => false);
+    logServerError("assistant.propose", error, { proposal: pending.id, code: "UNEXPECTED" });
     throw error;
   }
 }
