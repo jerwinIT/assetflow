@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-08 (Task 4.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 4, Task 4.4: limits, feature flag, failure states, AI action log |
+| What I completed | Daily caps in `assistant.service.ts` (20 per user, 200 global, per UTC day, checked before the `PENDING` insert; env overrides for tests only). Capped requests logged as `ERROR` with `DAILY_LIMIT_USER` / `DAILY_LIMIT_GLOBAL` and excluded from the counts. Repo: `createRefused`, `countByUserSince`, unscoped count-only `assistantUsageRepo`. `anthropicModelClient` accepts a fake fetch for tests. `.env.example` documents the cap overrides. No migration. |
+| What I tested | `npm test` (312 passed, incl. new: `anthropic.test.ts` with 10 cases for timeout, HTTP 500/529/429/401, network failure, refusal, truncated, empty, success, no key, all without provider text; db tests for user cap, global cap, refused rows not counted, UTC day boundary, flag/text checks before caps, env parsing, cancel with the flag off), `npm run lint`, `npm run typecheck`. No e2e run (no UI change; Playwright only gained two env values). No call to the real provider. |
+| What is still broken / uncertain | The model-call timeout is 15 s per attempt with one retry (about 30 s worst case), as recorded in Task 4.1. The real provider is still untested (Task 4.5 manual run). |
+| Ideas parked | None |
+| Next exact task | Task 4.5: E2E with a stubbed model and Gate C review |
+
+---
+
 ## 2026-12-07 (Task 4.3)
 
 | Field | Notes |

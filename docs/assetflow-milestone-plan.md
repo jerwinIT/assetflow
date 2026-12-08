@@ -283,6 +283,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: billing, per-org plans, an admin usage dashboard, IP-based limits
 ```
 
+**Status (2026-12-08): done.** Per-user (20) and global (200) daily caps per UTC day, counted from `AssistantProposal` before the model call; a capped request is logged as `ERROR` (`DAILY_LIMIT_USER` / `DAILY_LIMIT_GLOBAL`) with a plain message and doesn't count toward the caps. The flag, length and token limits, timeout and error codes came from Tasks 4.2–4.3; the real provider client's error mapping is now tested with a fake fetch. Details in `CLAUDE.md` → "AI assistant: daily caps and failure mapping (Task 4.4)".
+
 ### Task 4.5 — E2E with a stubbed model and Gate C review
 ```
 TASK: Cover the assistant in Playwright and review it against Gate C. Plan first.

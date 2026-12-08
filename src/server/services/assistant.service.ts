@@ -14,6 +14,8 @@ import type { OrgContext } from "@/server/context";
 import { assetRepo } from "@/server/db/repositories/asset.repo";
 import {
   assistantProposalRepo,
+  assistantUsageRepo,
+  type DailyLimitCode,
   type ProposalOutcome,
   type ProposalValues,
 } from "@/server/db/repositories/assistant-proposal.repo";
@@ -36,7 +38,7 @@ import {
 } from "./assistant-resolve";
 
 // AI assistant, propose step (Task 4.2; decisions in CLAUDE.md → AI assistant). Order:
-// flag → can("assistant:use") → request text (zod) → PENDING row → model → strict parse of the
+// flag → can("assistant:use") → request text (zod) → daily caps (Task 4.4) → PENDING row → model → strict parse of the
 // output → resolve references inside ctx's organization → can() for the asset action → full
 // AssetInput through assetInputSchema + the asset service's link checks → PROPOSED or BLOCKED.
 // Nothing here writes Asset or AssetActivity: confirming is Task 4.3.
@@ -47,7 +49,34 @@ export const ASSISTANT_MESSAGES = {
   invalidOutput: "The assistant's answer couldn't be used. Try again, or rephrase the request as one change to one asset.",
   nothingToChange: "That asset already has these values, so there is nothing to change.",
   noAction: "The assistant couldn't turn that into one change to one asset.",
+  userLimit: "You've used today's assistant requests. The limit resets at midnight UTC.",
+  globalLimit: "The assistant has reached its daily limit. Please try again tomorrow.",
 } as const;
+
+// Daily caps (CLAUDE.md → AI assistant: limits): counted from AssistantProposal rows per UTC day,
+// before the model call. Concurrent requests can overshoot by the number in flight (accepted).
+// ASSISTANT_DAILY_USER_CAP / ASSISTANT_DAILY_GLOBAL_CAP (server env) override the defaults; only
+// the test setups raise them, since tests share one test database. A bad value keeps the default.
+export const DAILY_CAPS = { perUser: 20, global: 200 } as const;
+export type DailyCaps = { perUser: number; global: number };
+
+export function dailyCaps(): DailyCaps {
+  const read = (name: string, fallback: number) => {
+    const value = process.env[name];
+    return value && /^\d{1,9}$/.test(value) ? Number(value) : fallback;
+  };
+  return {
+    perUser: read("ASSISTANT_DAILY_USER_CAP", DAILY_CAPS.perUser),
+    global: read("ASSISTANT_DAILY_GLOBAL_CAP", DAILY_CAPS.global),
+  };
+}
+
+export function startOfUtcDay(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+// Test seams only: the Server Action passes none of these.
+export type ProposeOptions = { caps?: DailyCaps; now?: Date };
 
 const MODEL_MESSAGES: Record<ModelErrorCode, string> = {
   MODEL_NOT_CONFIGURED: "The assistant isn't set up on this server.",
@@ -80,6 +109,7 @@ export async function proposeAssistantAction(
   ctx: OrgContext,
   requestText: unknown,
   modelClient?: ModelClient,
+  options: ProposeOptions = {},
 ): Promise<ServiceResult<ProposalView>> {
   if (!isAssistantEnabled()) return fail("FORBIDDEN", ASSISTANT_MESSAGES.disabled);
   if (!can(ctx, "assistant:use")) return fail("FORBIDDEN", ASSISTANT_MESSAGES.forbidden);
@@ -91,7 +121,18 @@ export async function proposeAssistantAction(
   }
 
   const proposals = assistantProposalRepo(ctx);
-  const pending = await proposals.createPending(text.data);
+  const now = options.now ?? new Date();
+
+  // Caps are checked before anything is sent to the model. A refused request is still logged
+  // (ERROR + its code), and such rows never count toward a cap.
+  const limit = await dailyLimitReached(ctx, options.caps ?? dailyCaps(), startOfUtcDay(now));
+  if (limit) {
+    const message = limit === "DAILY_LIMIT_USER" ? ASSISTANT_MESSAGES.userLimit : ASSISTANT_MESSAGES.globalLimit;
+    await proposals.createRefused(text.data, limit, message, now);
+    return fail("FORBIDDEN", message);
+  }
+
+  const pending = await proposals.createPending(text.data, now);
 
   const finish = async (resolution: Resolution, usage: ModelUsage | null) => {
     const { assetName = null, ...outcome } = resolution;
@@ -130,6 +171,12 @@ export async function proposeAssistantAction(
     await proposals.finish(pending.id, { status: "ERROR", errorCode: "UNEXPECTED" }).catch(() => false);
     throw error;
   }
+}
+
+async function dailyLimitReached(ctx: OrgContext, caps: DailyCaps, since: Date): Promise<DailyLimitCode | null> {
+  if ((await assistantProposalRepo(ctx).countByUserSince(since)) >= caps.perUser) return "DAILY_LIMIT_USER";
+  if ((await assistantUsageRepo().countAllSince(since)) >= caps.global) return "DAILY_LIMIT_GLOBAL";
+  return null;
 }
 
 function usageFields(usage: ModelUsage | null) {

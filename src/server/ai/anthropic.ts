@@ -14,10 +14,23 @@ export const ASSISTANT_MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 1024;
 const TIMEOUT_MS = 15_000;
 
-export function anthropicModelClient(apiKey: string | undefined): ModelClient {
+// Test seam only (src/server/ai/anthropic.test.ts): a fake fetch and short timings, so the error
+// mapping is tested against the real SDK without a key or network. The app passes none.
+export type AnthropicClientOverrides = {
+  fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+  timeoutMs?: number;
+  maxRetries?: number;
+};
+
+export function anthropicModelClient(apiKey: string | undefined, overrides: AnthropicClientOverrides = {}): ModelClient {
   if (!apiKey) return { propose: async () => ({ ok: false, code: "MODEL_NOT_CONFIGURED", usage: null }) };
 
-  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
+  const client = new Anthropic({
+    apiKey,
+    timeout: overrides.timeoutMs ?? TIMEOUT_MS,
+    maxRetries: overrides.maxRetries ?? 1,
+    ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
+  });
 
   return {
     async propose(requestText) {

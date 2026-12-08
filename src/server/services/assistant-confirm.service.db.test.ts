@@ -242,12 +242,13 @@ describe("confirmAssistantProposal / cancelAssistantProposal", () => {
     expect((await proposalRow(id)).status).toBe("FAILED");
   });
 
-  it("refuses when the assistant is turned off", async () => {
+  it("refuses confirm and cancel when the assistant is turned off", async () => {
     const asset = await newAsset();
     const id = await propose(admin, statusUpdate(asset.domain));
     vi.stubEnv("ASSISTANT_ENABLED", "false");
 
     expect(await confirmAssistantProposal(admin, id)).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(await cancelAssistantProposal(admin, id)).toMatchObject({ ok: false, code: "FORBIDDEN" });
     expect((await proposalRow(id)).status).toBe("PROPOSED");
   });
 

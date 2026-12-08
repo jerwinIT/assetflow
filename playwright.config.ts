@@ -46,6 +46,9 @@ export default defineConfig({
       ASSISTANT_ENABLED: "true",
       ASSISTANT_MODEL_PROVIDER: "stub",
       ASSISTANT_STUB_ALLOWED: "true",
+      // The daily caps count every request in the shared test database, across runs.
+      ASSISTANT_DAILY_USER_CAP: "1000000",
+      ASSISTANT_DAILY_GLOBAL_CAP: "1000000",
     },
   },
 });
