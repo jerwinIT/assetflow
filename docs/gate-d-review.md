@@ -1,0 +1,114 @@
+# Gate D review (Task 5.1): secrets and deployment
+
+Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2), the assistant in production (5.3), the README (5.4) and the production smoke test (5.5) add their sections when they're done.
+
+Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **F1 accepted and F2 fixed (approved 2026-12-08); F3 and the owner checks open.**
+
+## Summary
+
+| # | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Secrets in git history | **Pass** | All commits scanned (see below); only synthetic test values |
+| 2 | Secrets in the client bundle | **Pass** | `next build`, then the env names, secret patterns and every `.env` value searched in 107 public files |
+| 3 | RLS on every table | **Pass** (after F2) | All 11 app tables; `_prisma_migrations` fixed by migration `prisma_migrations_rls`; `tests/setup/rls.db.test.ts` |
+| 4 | Dependencies | **Pass, one advisory accepted (F1)** | `npm audit`: 3 "high" = one advisory in Prisma CLI tooling (F1); `cn` verified |
+| 5 | Server logs | **Pass** | Only error names, codes and ids are logged |
+| 6 | Production endpoints | **Pass** | `/api/health` 200 `{"status":"ok"}` with `no-store` and HSTS; `/api/auth/*` 404 |
+| 7 | Production configuration | **Owner to confirm** | Dashboard settings I can't see (below) |
+| 8 | Parked Gate D items | **Decided** | `docs/parking-lot.md` (Milestone 5 plan, 2026-12-08) |
+
+## 1. Git history
+
+- **Committed file names**: the only env-like file ever committed is `.env.example`. No `.env`, `.pem` or key files appear in any commit.
+- **Patterns searched in every added line of every commit**:
+  - connection URLs (`postgres://`, `postgresql://`, Supabase pooler hosts)
+  - Anthropic keys (`sk-ant-`), Supabase tokens (`sbp_`), JWTs (`eyJ…`)
+  - GitHub and AWS tokens, private-key headers
+  - `SECRET` / `PASSWORD` / `API_KEY` / `TOKEN` assignments
+- **Every hit was synthetic test data or a false positive**:
+  - `prisma/seed-data.ts` `SEED_PASSWORD`: the synthetic dev/test password, committed on purpose (CLAUDE.md → Seed data). The seed refuses to run on Vercel or with `NODE_ENV=production`, so it never exists in production.
+  - `tests/e2e/*.ts` `PASSWORD`: the synthetic password for throwaway e2e users.
+  - `src/server/errors.test.ts`: the fake URL `postgres://user:secret@host`, used to prove error messages are never shown.
+  - `package-lock.json`: an npm `sha512` integrity hash that contains `eyJ`.
+- No Supabase project host or project ref appears in any commit. The production URL in `CLAUDE.md` is public on purpose.
+
+## 2. Client bundle
+
+- **Build**: `npm run build` (Next.js 16.5, the same build as Vercel without the migrate step).
+- **Files scanned**: `.next/static` (38 files) plus the prerendered HTML and RSC payloads in `.next/server/app`, 107 public files in total.
+- **Server env var names**: none found (`DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ANTHROPIC_API_KEY`, `ASSISTANT_*`).
+- **Secret patterns**: none found (`postgres://`, `sk-ant-`, Supabase hosts).
+- **Real values**: a script (kept outside the repo; it prints variable names only, never values) compared every `.env` value of 8+ characters with the public files. No match for `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` or `ANTHROPIC_API_KEY`.
+- **Public variables**: the app has no `NEXT_PUBLIC_*` variables at all.
+
+## 3. Row-level security
+
+- **App tables**: each of the 11 tables created by the migrations has `ENABLE ROW LEVEL SECURITY` and no policies or grants:
+  - Organization, user, session, account, verification, Membership, Asset
+  - AssetActivity, ImportJob, SignInAttempt, AssistantProposal
+- **F2**: Prisma's own `_prisma_migrations` table also lives in `public`. It holds migration names, checksums and timestamps, with no user data.
+  - **Test**: it already had RLS, because that Supabase project has the `ensure_rls` event trigger, which switches RLS on for every new table.
+  - **Dev**: no such trigger, and RLS was off on that table. Production is unknown.
+- **Fixed**: migration `20261208120000_prisma_migrations_rls` (`ALTER TABLE "_prisma_migrations" ENABLE ROW LEVEL SECURITY`).
+  - Applied to dev and test on 2026-12-08. Production gets it from the Vercel build on merge.
+  - Prisma connects as the table owner (`postgres`), which bypasses RLS, so `migrate deploy` and `migrate status` keep working (checked on dev and test).
+- **New guard**: `tests/setup/rls.db.test.ts` (db project) fails if any table in `public` has RLS off or any policy exists. It runs against the test database, where the `ensure_rls` trigger already turned RLS on for this table, so it couldn't be seen failing for F2. It guards future migrations.
+
+## 4. Dependencies
+
+- **`npm audit`** reports 3 "high" findings, all from one advisory, [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw): ReDoS in `effect` ≤ 3.22.0 `Schema.TemplateLiteral`.
+- **The chain**: `prisma@7.10.1` (CLI) → `@prisma/config@7.10.1`, which pins `effect@3.20.0` exactly.
+- **Why there's no real exposure (F1)**:
+  - Only the Prisma CLI loads it, to read our own `prisma.config.ts` at generate, migrate and build time.
+  - `@prisma/config` never uses `TemplateLiteral`.
+  - The app's runtime (`@prisma/client` + `@prisma/adapter-pg`) doesn't use `effect`.
+  - No user input reaches it.
+- **Why the suggested fix doesn't work**: `npm audit fix --force` would downgrade to Prisma 6, a breaking change. 7.10.1 is the newest Prisma 7 (npm's `latest` tag is an 8.0 RC).
+- **`cn` 0.5.2** (the shadcn helper's import) is verified:
+  - published by the shadcn maintainer from `github.com/shadcn-ui/cn`, MIT
+  - described as a drop-in for `clsx` + `tailwind-merge`
+  - no dependencies, no install scripts (npm `allowScripts` only covers Prisma anyway)
+  - no `fetch`, `child_process`, `process.env` or network modules in `dist`
+  - its `bin/cn.mjs` CLI is never run by the app
+
+## 5. Server logs
+
+- **Our logging helpers**: every server log line goes through `logServerError` or `logServerEvent` (`src/server/errors.ts`). They write the error's name and code plus ids passed by the caller (e.g. `proposal=<id> code=<code>`). Error messages are never logged, because Prisma and auth messages can contain query values or emails.
+- **Health check**: `health.service.ts` logs the error name only.
+- **Better Auth's own logger**:
+  - Sign-in warnings ("User not found", "Invalid password") carry no email.
+  - "Failed to create user" with the error object is logged only in development.
+- **Server Action arguments**: `next.config.ts` sets `logging.serverFunctions: false`, so `next dev` doesn't log them; production never did.
+
+## 6. Production endpoints (checked 2026-12-08)
+
+- `GET /api/health` → `200 {"status":"ok"}`, with `Cache-Control: no-store` and HSTS (from Vercel). There's no `X-Powered-By` header.
+- `POST /api/auth/sign-up/email` → `404`. Better Auth's HTTP endpoints are closed (Task 3.5), so sign-up only goes through our validated Server Action.
+
+## 7. Owner checks (dashboard settings)
+
+I can't see these settings. Please confirm each one, then it gets ticked here.
+
+- [ ] **Supabase `assetflow-prod`**: "Enable Data API" is off (Project Settings → Data API). Same for `assetflow-dev` and `assetflow-test`.
+- [ ] **Supabase `assetflow-prod`**: the database password is letters and digits only, and isn't reused from dev or test.
+- [ ] **Vercel → Settings → Environment Variables**:
+  - `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set for **Production only**, not Preview or Development.
+  - `BETTER_AUTH_SECRET` is its own value, different from dev.
+  - No `ANTHROPIC_API_KEY` or `ASSISTANT_*` variables exist yet (they come in Task 5.3).
+- [ ] **GitHub → repo → Settings → Secrets**: only `TEST_DATABASE_URL` and `TEST_DIRECT_URL` (the test project). No production or dev values.
+- [ ] **Anthropic**: the dev key used in the Task 4.5 run (partly visible in a screenshot) is deleted in the Claude Console and removed from `.env`, with `ASSISTANT_MODEL_PROVIDER=stub` again. `.env` still has an `ANTHROPIC_API_KEY` value today. Task 5.3 needs a new key for production, with a spend limit.
+
+## 8. Parked Gate D items
+
+Decided in the Milestone 5 plan (2026-12-08), recorded in `docs/parking-lot.md`:
+
+- Demo sign-up protection: swapped into scope as Task 5.2.
+- Sign-in throttle by IP, fuller server error logs and scheduled reminders: kept parked.
+
+## Findings and proposed fixes
+
+| # | Finding | Risk | Proposal |
+| --- | --- | --- | --- |
+| F1 | `effect` ReDoS advisory in Prisma CLI tooling | Low: build-time tooling, our own config only, vulnerable function unused | **Accepted** 2026-12-08. Recheck `npm audit` on the next Prisma 7.x patch. No `overrides` (an untested version under Prisma's exact pin) |
+| F2 | `_prisma_migrations` has no RLS (dev; production unknown) | Low: no user data, and only matters if the Data API is ever turned back on | **Fixed** 2026-12-08: migration `prisma_migrations_rls` (dev and test applied, production on merge) and `tests/setup/rls.db.test.ts` |
+| F3 | Dev Anthropic key still in `.env` after being partly shown | Medium until revoked | **Owner**: delete the key in the Claude Console (section 7) |
