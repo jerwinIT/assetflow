@@ -19,6 +19,19 @@
         "--", "next", "dev", "-p", "3001"
       ],
       "port": 3001
+    },
+    {
+      "name": "dev-assistant-real",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "dotenv",
+        "--no-expand",
+        "-v", "ASSISTANT_ENABLED=true",
+        "-v", "ASSISTANT_MODEL_PROVIDER=anthropic",
+        "-v", "BETTER_AUTH_URL=http://localhost:3002",
+        "--", "next", "dev", "-p", "3002"
+      ],
+      "port": 3002
     }
   ]
 }

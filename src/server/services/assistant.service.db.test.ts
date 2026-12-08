@@ -330,6 +330,25 @@ describe("proposeAssistantAction", () => {
     expect(await proposalCount()).toBe(before);
   });
 
+  it("server logs carry the proposal id and code, never the request text", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const secretText = "Mark the-secret-request-text.example as active";
+      const view = await propose(admin, failing("MODEL_TIMEOUT"), secretText);
+      expect(warn).toHaveBeenCalledWith(`[assistant.propose] proposal=${view.id} code=MODEL_TIMEOUT`);
+
+      const refused = await proposeAssistantAction(admin, secretText, failing("MODEL_ERROR"), {
+        caps: { perUser: 0, global: 1_000_000 },
+      });
+      expect(refused.ok).toBe(false);
+      expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/^\[assistant\.propose\] proposal=\w+ code=DAILY_LIMIT_USER$/));
+
+      for (const [line] of warn.mock.calls) expect(String(line)).not.toContain("secret-request-text");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("an unexpected error marks the request ERROR and is rethrown", async () => {
     const boom: ModelClient = {
       propose: async () => {

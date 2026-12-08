@@ -7,7 +7,7 @@ import { assetRepo } from "@/server/db/repositories/asset.repo";
 import { assistantProposalRepo } from "@/server/db/repositories/assistant-proposal.repo";
 import { isUniqueConstraintError, runInTransaction, type Tx } from "@/server/db/transaction";
 import type { AssistantAction } from "@/server/db/types";
-import { fail, ok, type ServiceFailure, type ServiceResult } from "@/server/errors";
+import { fail, logServerEvent, ok, type ServiceFailure, type ServiceResult } from "@/server/errors";
 import { can, type Action } from "@/server/permissions";
 
 import {
@@ -207,6 +207,7 @@ function readable(failure: ServiceFailure): ServiceFailure {
 // Best effort: failing to record FAILED must not hide the original outcome. Only a PROPOSED row
 // changes, so a proposal another confirm already claimed is left alone.
 async function markFailedQuietly(ctx: OrgContext, proposalId: string, failure: ServiceFailure) {
+  logServerEvent("assistant.confirm", { proposal: proposalId, code: failure.code });
   try {
     await assistantProposalRepo(ctx).markFailed(proposalId, { errorCode: failure.code, problem: failure.message });
   } catch {

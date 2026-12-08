@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-08 (Task 4.5)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 4, Task 4.5: E2E with a stubbed model and Gate C review |
+| What I completed | `tests/e2e/assistant.spec.ts` (3 tests: cancel / confirm / replayed confirm refused; MEMBER archive refused; malformed output). `docs/gate-c-review.md`. Fixes: logging carries the proposal id and code (`logServerEvent`), confirm/cancel ids letters and digits only, provider schema nullable enum as `anyOf`, `logging.serverFunctions: false`. |
+| What I tested | `npm test` (313 passed before the schema fix; after it `npx vitest run --project unit`: 178 passed incl. the new schema test), `npm run test:e2e` (28 passed, incl. the 3 new), `npm run lint`, `npm run typecheck`. **Manual run against the real provider on dev** (Haiku 5.5, owner's key in `.env`, never printed): the first request failed with `MODEL_ERROR`; a one-off diagnostic call showed a 400 "Enum value 'ACTIVE' does not match declared type ['string', 'null']"; after the fix 8 requests through `/assistant`: update (confirmed, history "via the assistant"), assign by first name (cancelled), create, archive, restore (left to expire), an inexact name (BLOCKED, not found), an off-topic request and an "ignore your instructions" request (both `none`). About 2,100 in / 40–75 out tokens, 1.5–2.5 s, about $0.00024 per request. Full table in `docs/gate-c-review.md`. |
+| What is still broken / uncertain | The full Playwright suite ran before the schema fix and the logging config; neither affects the stub path. Dev data changed (Ridgeway Dental website is now Active). The owner should set `ASSISTANT_MODEL_PROVIDER=stub` in `.env` again and delete the dev key used for this run (part of it was shown in a screenshot). |
+| Ideas parked | None |
+| Next exact task | Gate C sign-off, then Milestone 5 (Gate D: deployment) |
+
+---
+
 ## 2026-12-08 (Task 4.4)
 
 | Field | Notes |

@@ -32,11 +32,27 @@ export function authErrorMessage(error: unknown): string {
   return GENERIC_ERROR;
 }
 
-// Logs without leaking request data or secrets: error name/code and message only.
-export function logServerError(where: string, error: unknown) {
+// Logs without leaking request data or secrets: the error's name and code only, plus ids the
+// caller passes (e.g. a proposal id). Never pass user-typed text, emails or keys as context.
+export type LogContext = Record<string, string | null | undefined>;
+
+export function logServerError(where: string, error: unknown, context?: LogContext) {
   const name = error instanceof Error ? error.name : "unknown error";
   const code = (error as { code?: unknown } | null)?.code;
-  console.error(`[${where}] ${name}${code ? ` (${String(code)})` : ""}`);
+  console.error(`[${where}] ${name}${code ? ` (${String(code)})` : ""}${formatContext(context)}`);
+}
+
+// An expected failure worth seeing in the server logs (e.g. the model timed out): ids and codes only.
+export function logServerEvent(where: string, context: LogContext) {
+  console.warn(`[${where}]${formatContext(context)}`);
+}
+
+function formatContext(context?: LogContext): string {
+  if (!context) return "";
+  return Object.entries(context)
+    .filter(([, value]) => value)
+    .map(([key, value]) => ` ${key}=${value}`)
+    .join("");
 }
 
 // What services return for expected failures (not found, not allowed, invalid input), so Server
