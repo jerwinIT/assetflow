@@ -6,7 +6,7 @@ import type { OrgContext } from "@/server/context";
 import { addMember, cleanupRun, createOrgWithMember, createRunTag, testDb } from "@/server/db/testing/fixtures";
 
 import { archiveAsset, createAsset, MESSAGES as ASSET_MESSAGES } from "./asset.service";
-import { ASSISTANT_MESSAGES, proposeAssistantAction } from "./assistant.service";
+import { ASSISTANT_MESSAGES, dailyCaps, DAILY_CAPS, proposeAssistantAction, startOfUtcDay } from "./assistant.service";
 
 // Task 4.2: the propose step against the TEST database, with fake model clients (no key, no
 // network). Model output is untrusted; references resolve inside the caller's org only; can() is
@@ -341,6 +341,117 @@ describe("proposeAssistantAction", () => {
       where: { organizationId: admin.organizationId, requestText: "unique boom request" },
     });
     expect(row).toMatchObject({ status: "ERROR", errorCode: "UNEXPECTED" });
+  });
+
+  // --- Daily caps (Task 4.4): counted before the model call --------------------------------------
+
+  describe("daily caps", () => {
+    const none = () => returning(wrap({ action: "none", reason: "x" }));
+    const userRows = (ctx: OrgContext) =>
+      testDb.assistantProposal.findMany({ where: { createdById: ctx.userId }, orderBy: { createdAt: "asc" } });
+    let n = 0;
+    const freshMember = () => addMember(tag, `capped-${++n}`, admin, "MEMBER");
+
+    it("refuses the request after the per-user cap, logs it and doesn't call the model", async () => {
+      const user = await freshMember();
+      const caps = { perUser: 2, global: 1_000_000 };
+      for (let i = 0; i < 2; i += 1) {
+        expect((await proposeAssistantAction(user, "a request", none(), { caps })).ok).toBe(true);
+      }
+
+      const client = none();
+      const refused = await proposeAssistantAction(user, "over the limit", client, { caps });
+      expect(refused).toMatchObject({ ok: false, code: "FORBIDDEN", message: ASSISTANT_MESSAGES.userLimit });
+      expect(client.calls).toBe(0);
+
+      const rows = await userRows(user);
+      expect(rows).toHaveLength(3);
+      expect(rows[2]).toMatchObject({
+        status: "ERROR",
+        errorCode: "DAILY_LIMIT_USER",
+        requestText: "over the limit",
+        problem: ASSISTANT_MESSAGES.userLimit,
+        model: null,
+        organizationId: admin.organizationId,
+      });
+    });
+
+    it("doesn't count refused requests: the user stays refused, other users are unaffected", async () => {
+      const user = await freshMember();
+      const caps = { perUser: 1, global: 1_000_000 };
+      await proposeAssistantAction(user, "first", none(), { caps });
+      for (let i = 0; i < 3; i += 1) {
+        expect(await proposeAssistantAction(user, "again", none(), { caps })).toMatchObject({ ok: false });
+      }
+      expect((await userRows(user)).filter((row) => row.errorCode === "DAILY_LIMIT_USER")).toHaveLength(3);
+
+      // Raising the cap by one lets exactly one more through: the 3 refused rows were not counted.
+      expect((await proposeAssistantAction(user, "now allowed", none(), { caps: { ...caps, perUser: 2 } })).ok).toBe(
+        true,
+      );
+
+      const someoneElse = await freshMember();
+      expect((await proposeAssistantAction(someoneElse, "first", none(), { caps })).ok).toBe(true);
+    });
+
+    it("refuses everyone once the global cap is reached", async () => {
+      const user = await freshMember();
+      await proposeAssistantAction(admin, "makes sure today has a row", none());
+      const client = none();
+      const refused = await proposeAssistantAction(user, "a request", client, { caps: { perUser: 1_000, global: 1 } });
+      expect(refused).toMatchObject({ ok: false, code: "FORBIDDEN", message: ASSISTANT_MESSAGES.globalLimit });
+      expect(client.calls).toBe(0);
+      expect((await userRows(user))[0]).toMatchObject({ status: "ERROR", errorCode: "DAILY_LIMIT_GLOBAL" });
+    });
+
+    it("counts per UTC day: yesterday's requests don't count, and the cap resets at midnight UTC", async () => {
+      const user = await freshMember();
+      const caps = { perUser: 1, global: 1_000_000 };
+      const yesterday = new Date(startOfUtcDay(new Date()).getTime() - 60_000);
+      await testDb.assistantProposal.create({
+        data: {
+          organizationId: user.organizationId,
+          createdById: user.userId,
+          requestText: "yesterday",
+          status: "BLOCKED",
+          expiresAt: yesterday,
+          createdAt: yesterday,
+        },
+      });
+      expect((await proposeAssistantAction(user, "today", none(), { caps })).ok).toBe(true);
+      expect(await proposeAssistantAction(user, "today again", none(), { caps })).toMatchObject({ ok: false });
+
+      const tomorrow = new Date(startOfUtcDay(new Date()).getTime() + 24 * 60 * 60_000 + 60_000);
+      expect((await proposeAssistantAction(user, "tomorrow", none(), { caps, now: tomorrow })).ok).toBe(true);
+    });
+
+    it("the flag and request checks run first: nothing is logged for them", async () => {
+      const user = await freshMember();
+      vi.stubEnv("ASSISTANT_ENABLED", "false");
+      await proposeAssistantAction(user, "a request", none(), { caps: { perUser: 0, global: 0 } });
+      vi.stubEnv("ASSISTANT_ENABLED", "true");
+      await proposeAssistantAction(user, "", none(), { caps: { perUser: 0, global: 0 } });
+      expect(await userRows(user)).toHaveLength(0);
+    });
+
+    it("caps default to 20 per user and 200 global; the env overrides them, bad values keep the default", () => {
+      expect(DAILY_CAPS).toEqual({ perUser: 20, global: 200 });
+      vi.stubEnv("ASSISTANT_DAILY_USER_CAP", "");
+      vi.stubEnv("ASSISTANT_DAILY_GLOBAL_CAP", "");
+      expect(dailyCaps()).toEqual({ perUser: 20, global: 200 });
+      vi.stubEnv("ASSISTANT_DAILY_USER_CAP", "5");
+      vi.stubEnv("ASSISTANT_DAILY_GLOBAL_CAP", "-1");
+      expect(dailyCaps()).toEqual({ perUser: 5, global: 200 });
+      vi.stubEnv("ASSISTANT_DAILY_USER_CAP", "lots");
+      vi.stubEnv("ASSISTANT_DAILY_GLOBAL_CAP", "1e3");
+      expect(dailyCaps()).toEqual({ perUser: 20, global: 200 });
+      vi.stubEnv("ASSISTANT_DAILY_USER_CAP", "1000000");
+      vi.stubEnv("ASSISTANT_DAILY_GLOBAL_CAP", "1000000");
+    });
+
+    it("startOfUtcDay is midnight UTC", () => {
+      expect(startOfUtcDay(new Date("2026-12-08T23:59:59.999-05:00")).toISOString()).toBe("2026-12-09T00:00:00.000Z");
+    });
   });
 
   it("all proposals belong to the caller's organization", async () => {

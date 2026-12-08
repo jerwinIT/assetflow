@@ -28,13 +28,22 @@ export type ProposalOutcome = {
 
 const PROPOSAL_TTL_MS = 15 * 60 * 1000;
 
+// Requests refused by a daily cap (Task 4.4). They are logged like any request but never count
+// toward a cap, so retrying after the limit can't push the global count up.
+export const DAILY_LIMIT_CODES = ["DAILY_LIMIT_USER", "DAILY_LIMIT_GLOBAL"] as const;
+export type DailyLimitCode = (typeof DAILY_LIMIT_CODES)[number];
+
+// Rows that count toward a cap: every request that reached the model step (errors included).
+// errorCode is nullable, and SQL `NOT IN` drops NULLs, hence the OR.
+const countsTowardCap = { OR: [{ errorCode: null }, { errorCode: { notIn: [...DAILY_LIMIT_CODES] } }] };
+
 // Organization-scoped assistant proposals. organizationId and createdById come from ctx only;
 // another organization's proposal behaves like a missing one (null).
 export function assistantProposalRepo(ctx: OrgContext, client: DbClient = db) {
   const scope = { organizationId: ctx.organizationId };
 
   return {
-    // Inserted BEFORE the model call: the request log (and, in Task 4.4, the daily caps' count).
+    // Inserted BEFORE the model call: the request log and what the daily caps count.
     createPending: (requestText: string, now: Date = new Date()) =>
       client.assistantProposal.create({
         data: {
@@ -44,6 +53,28 @@ export function assistantProposalRepo(ctx: OrgContext, client: DbClient = db) {
           ...scope,
         },
         select: { id: true, expiresAt: true },
+      }),
+
+    // A request refused by a daily cap: logged as ERROR with its code, the model never called.
+    createRefused: (requestText: string, errorCode: DailyLimitCode, problem: string, now: Date = new Date()) =>
+      client.assistantProposal.create({
+        data: {
+          requestText,
+          status: "ERROR",
+          errorCode,
+          problem,
+          expiresAt: now,
+          createdById: ctx.userId,
+          ...scope,
+        },
+        select: { id: true },
+      }),
+
+    // This user's requests since `since` (per-user daily cap; index [createdById, createdAt]). Keyed
+    // by the user, not the organization: the cap is per person.
+    countByUserSince: (since: Date) =>
+      client.assistantProposal.count({
+        where: { createdById: ctx.userId, createdAt: { gte: since }, ...countsTowardCap },
       }),
 
     // PENDING → outcome. Only this user's PENDING row in this organization can be finished.
@@ -91,5 +122,15 @@ export function assistantProposalRepo(ctx: OrgContext, client: DbClient = db) {
           data: { status: "FAILED", ...failure, decidedById: ctx.userId, decidedAt: now },
         })
       ).count === 1,
+  };
+}
+
+// The ONE deliberately unscoped read of this table: the global daily cap counts every
+// organization's requests (index [createdAt]). It returns a number only, never rows, and takes no
+// input from the client.
+export function assistantUsageRepo(client: DbClient = db) {
+  return {
+    countAllSince: (since: Date) =>
+      client.assistantProposal.count({ where: { createdAt: { gte: since }, ...countsTowardCap } }),
   };
 }
