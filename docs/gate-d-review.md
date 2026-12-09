@@ -1,8 +1,10 @@
 # Gate D review (Task 5.1): secrets and deployment
 
-Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2, recorded in CLAUDE.md), the assistant in production (5.3, section 9), the README (5.4, section 10) and the production smoke test (5.5) add their sections when they're done.
+Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2, recorded in CLAUDE.md), the assistant in production (5.3, section 9), the README (5.4, section 10) and the production smoke test (5.5, section 11) have their own sections.
 
 Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **passed (2026-12-08).** F1 accepted, F2 fixed and deployed with PR #24, F3 and the owner checks confirmed by the owner.
+
+**Gate D: passed (2026-12-09).** Sections 1–8 (Task 5.1), 9 (assistant in production), 10 (README followed in a fresh clone) and 11 (production smoke test) all pass. No open gaps: F1 accepted, F2, F3 and F5 fixed, F4 worked around and parked with a recorded reason.
 
 ## Summary
 
@@ -16,6 +18,9 @@ Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **passed (2026-12-08).** F1 
 | 6 | Production endpoints | **Pass** | `/api/health` 200 `{"status":"ok"}` with `no-store` and HSTS; `/api/auth/*` 404 |
 | 7 | Production configuration | **Pass** | Confirmed by the owner, 2026-12-08 (section 7) |
 | 8 | Parked Gate D items | **Decided** | `docs/parking-lot.md` (Milestone 5 plan, 2026-12-08) |
+| 9 | Assistant in production | **Pass** | Section 9: owner-only key with a spend limit, Production-only variables, one real request confirmed |
+| 10 | README and stranger setup | **Pass** (after F4/F5) | Section 10: fresh clone, `npm test` 327, `npm run test:e2e` 30 |
+| 11 | Production smoke test | **Pass** | Section 11: sign-up → import → edit/archive/restore → dashboard → assistant → sign-out; cap message in tests |
 
 ## 1. Git history
 
@@ -140,6 +145,35 @@ Production check (synthetic workspace "Northwind Digital"):
 | `npx playwright install chromium`, `npm run test:e2e` | Pass: 30 tests |
 
 The README holds no secret values: variable names only, and the seed password is referenced by its location in `prisma/seed-data.ts`.
+
+## 11. Production smoke test (Task 5.5, 2026-12-09)
+
+Run on https://assetflow-alpha-inky.vercel.app in the desktop app's browser pane, as a new user. The owner typed the sign-up name, email and password (fictional values) and picked the CSV in the file dialog; I drove and checked every other step. The console showed no errors at any step.
+
+| Step | Result |
+| --- | --- |
+| `GET /api/health` | `200 {"status":"ok"}`; checked again at the end (`POST /api/auth/sign-up/email` still 404) |
+| Sign-up (demo notice shown) → onboarding | Workspace "Automata" created; the user is its Admin; dashboard shows "No assets yet" |
+| Sample CSV | `/samples/assetflow-sample.csv` served as `text/csv`, identical to `public/samples/assetflow-sample.csv` |
+| Import preview | 12 rows checked: 9 ready, 3 with problems (row 11 no name, row 12 "Category must be one of…", row 13 "Same domain as row 2"); "Nothing has been saved yet" |
+| Import confirm | "Imported 9 assets", 3 skipped; history says "created this asset by CSV import" |
+| Search `lumen` | `?q=lumen`: the 2 Lumen Bakery assets ("Showing 1–2 of 2") |
+| Edit "Lumen Bakery online shop" | Status Pending → Active, notes replaced; "Changes saved."; history shows both fields old → new |
+| Archive | Confirmation dialog, "Asset archived"; listed under Archived (1 of 1); dashboard 8 total, Website 3 |
+| Restore | "Asset restored"; history: created → edited → archived → restored |
+| Dashboard after restore | 9 total; Active 5, Pending 1, Needs attention 1, Inactive 2; Domain 2, Website 4, Hosting 1, Social account 1, Other 1 (= the 9 valid rows plus the edit) |
+| Assistant | "Mark fernhillcafe.example as needs attention" → proposed Edit "Fernhill Cafe domain", Status Active → Needs attention, 15-minute expiry → Confirm → "Asset updated"; history "edited this asset via the assistant"; dashboard Active 4, Needs attention 2 |
+| Sign out | Back on `/sign-in`; opening `/dashboard` redirects to `/sign-in` |
+
+**Sign-up cap message** (not tried on production, so the day's sign-ups weren't used up):
+
+- Tests: `auth.service.test.ts` (refused with `SIGN_UP_CAP_MESSAGE`, Better Auth never called), `sign-up-cap.test.ts` and `sign-up-cap.db.test.ts`: 3 files, 8 tests passed.
+- UI: the dev server with `SIGN_UP_DAILY_CAP=0` (`.claude/launch.json` → `dev-signup-closed`, port 3003, dev database). Submitting the sign-up form showed "Sign-ups for this demo are closed for today. Please try again after midnight UTC."; the server log shows only `POST /sign-up 200`; no console errors.
+
+Notes:
+
+- The first upload attempt in the browser pane attached no file (the browser blocked the submit with "Please select a file"; no request reached `/api/imports`); the second attempt worked. A tooling issue, not an app one.
+- The smoke workspace and its user stay in production (synthetic data; the app has no account or workspace deletion). It used 1 of today's 50 sign-ups and 1 of the account's 20 assistant requests.
 
 ## Findings and proposed fixes
 

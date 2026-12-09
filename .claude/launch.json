@@ -32,6 +32,18 @@
         "--", "next", "dev", "-p", "3002"
       ],
       "port": 3002
+    },
+    {
+      "name": "dev-signup-closed",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "dotenv-cli",
+        "--no-expand",
+        "-v", "SIGN_UP_DAILY_CAP=0",
+        "-v", "BETTER_AUTH_URL=http://localhost:3003",
+        "--", "next", "dev", "-p", "3003"
+      ],
+      "port": 3003
     }
   ]
 }

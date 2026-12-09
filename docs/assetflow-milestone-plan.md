@@ -389,6 +389,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: model changes, prompt changes, higher caps
 ```
 
+**Status (2026-12-09): done.** The owner set up an AssetFlow-only Claude Console workspace and key with a monthly spend limit, then `ANTHROPIC_API_KEY` and `ASSISTANT_ENABLED=true` in Vercel Production only. Tests show the stub can't run on Vercel and the caps are the defaults. One real request was proposed and confirmed on production with "via the assistant" in the history. Fixed on the way: the Task 5.1 variables were scoped to Production and Preview; all are Production only now. Details in `docs/gate-d-review.md` section 9.
+
 ### Task 5.4 — README and stranger-setup test
 ```
 TASK: Write the README and prove a stranger can follow it. Plan first.
@@ -400,6 +402,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: screenshots, demo video, case study, architecture diagram (Gate E)
 ```
 
+**Status (2026-12-09): done.** `README.md` followed word for word in a fresh clone on a second machine: install, migrate, seed, dev server and sign-in, `npm test` (327), `npm run test:e2e` (30). Two fixes: `dotenv-cli` in scripts (F5) and `npx prisma migrate deploy` for dev setup (F4, `migrate dev` parked). Details in `docs/gate-d-review.md` section 10.
+
 ### Task 5.5 — Production smoke test and Gate D sign-off
 ```
 TASK: Check the live demo end to end and close Gate D.
@@ -410,6 +414,15 @@ ACCEPTANCE CRITERIA:
 - docs/gate-d-review.md completed; session log and milestone review written
 OUT OF SCOPE: load testing, uptime monitoring, custom domain
 ```
+
+**Status (2026-12-09): done.** The whole checklist passed on the production URL as a new user (owner typed the credentials and picked the CSV file; everything else driven and checked in the browser pane): health ok, sign-up → onboarding, sample CSV preview 12/9/3 → import 9, search, edit, archive, restore, dashboard figures equal to the imported rows plus the changes, one real assistant request confirmed ("via the assistant"), sign-out; no console errors. Sign-up cap message: 8 tests passed, and seen in the sign-up form on a local server with `SIGN_UP_DAILY_CAP=0`. Gate D passed. Details in `docs/gate-d-review.md` section 11.
+
+### Milestone 5 review (2026-12-09)
+
+- [x] **Demonstrated the outcome end to end:** a stranger can sign up on the public demo, import the sample CSV and use every MVP flow including the assistant (Task 5.5); a fresh clone runs from the README alone (Task 5.4); no secret in the repo, its history, the client bundle or the logs (Task 5.1).
+- [x] **Every acceptance criterion honestly checked:** 5.1–5.5 each have evidence in `docs/gate-d-review.md`. Two things were done differently from the plan and are recorded: the owner, not Claude, typed production passwords and picked the upload file; the sign-up cap message was seen in tests and on a local server, not on production (as the task said).
+- [x] **New ideas moved to the Parking Lot:** `prisma migrate dev` shadow-database fix (F4). Sign-in throttle by IP, per-IP sign-up limits, fuller server error logs and scheduled reminders stay parked.
+- [x] **Proceed:** Gate D passed. Next is Milestone 6 (Gate E, portfolio). Known limits carried forward: F1 (`effect` advisory in Prisma CLI tooling, recheck on the next Prisma 7.x patch), F4 (fix before the next new migration), the global sign-up and assistant caps can be used up by one person, and smoke-test workspaces stay in production (no deletion).
 
 ---
 

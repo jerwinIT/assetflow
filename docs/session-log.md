@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-09 (Task 5.5)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 5, Task 5.5: production smoke test and Gate D sign-off; Milestone 5 review |
+| What I completed | Production smoke test on https://assetflow-alpha-inky.vercel.app as a new user (workspace "Automata"): health, sign-up → onboarding, sample CSV preview and import, search, edit, archive, restore, dashboard, one real assistant request confirmed, sign-out. The owner typed the sign-up credentials and picked the CSV file; I drove the rest in the browser pane. `.claude/launch.json` gained `dev-signup-closed` (`SIGN_UP_DAILY_CAP=0`, port 3003). Docs: `gate-d-review.md` section 11 and Gate D status, Tasks 5.3–5.5 statuses and the Milestone 5 review in the milestone plan, CLAUDE.md Task 5.5 entry. |
+| What I tested | Production: `/api/health` 200 ok; `/api/auth/sign-up/email` 404; preview 12 checked / 9 ready / 3 with problems with the expected reasons; "Imported 9 assets"; search `lumen` 2 results; edit, archive and restore with banners and history; dashboard 8 while archived, then 9 (Active 5, Pending 1, Needs attention 1, Inactive 2; Domain 2, Website 4, Hosting 1, Social account 1, Other 1); assistant Status Active → Needs attention confirmed, history "via the assistant", dashboard Active 4 / Needs attention 2; signed out, `/dashboard` → `/sign-in`; no console errors. Sign-up cap: `auth.service.test.ts`, `sign-up-cap.test.ts`, `sign-up-cap.db.test.ts` (8 passed) and the cap message in the local sign-up form with `SIGN_UP_DAILY_CAP=0`. No lint/typecheck/full test run: no app code changed. |
+| What is still broken / uncertain | The first file pick in the browser pane didn't attach (tooling, not the app). The smoke workspace and user stay in production (no deletion feature). Carried forward: F1 (`effect` advisory), F4 (`migrate dev`), caps that one person can use up. |
+| Ideas parked | None new |
+| Next exact task | Merge the Task 5.5 PR, then Milestone 6 (Gate E, portfolio): plan first |
+
+---
+
 ## 2026-12-09 (Task 5.4)
 
 | Field | Notes |
