@@ -17,9 +17,9 @@
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:migrate:test": "node tests/setup/check-test-env.mts && dotenv -e .env.test.local -- prisma migrate deploy",
+    "db:migrate:test": "node tests/setup/check-test-env.mts && dotenv-cli -e .env.test.local -- prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:seed:test": "node tests/setup/check-test-env.mts && dotenv -e .env.test.local -- prisma db seed",
+    "db:seed:test": "node tests/setup/check-test-env.mts && dotenv-cli -e .env.test.local -- prisma db seed",
     "postinstall": "prisma generate"
   },
   "dependencies": {

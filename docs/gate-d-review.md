@@ -1,6 +1,6 @@
 # Gate D review (Task 5.1): secrets and deployment
 
-Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2, recorded in CLAUDE.md), the assistant in production (5.3, section 9), the README (5.4) and the production smoke test (5.5) add their sections when they're done.
+Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2, recorded in CLAUDE.md), the assistant in production (5.3, section 9), the README (5.4, section 10) and the production smoke test (5.5) add their sections when they're done.
 
 Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **passed (2026-12-08).** F1 accepted, F2 fixed and deployed with PR #24, F3 and the owner checks confirmed by the owner.
 
@@ -124,6 +124,23 @@ Production check (synthetic workspace "Northwind Digital"):
 - Request "Mark extra-demo.example as needs attention" → proposed: Edit "Extra column", Status Active → Needs attention, expiry 15 minutes.
 - Confirmed → "Asset updated". The asset shows Needs attention and its history has "Admin edited this asset via the assistant" (Status Active → Needs attention). No console errors.
 
+## 10. README and stranger-setup test (Task 5.4, 2026-12-09)
+
+`README.md` written, then followed word for word in a fresh clone in a scratch folder, on a second machine (Windows 11, Node 24.22.3, npm 11.21.1, installed for this test; the machine had Node 22.14, which can't run the project's `.mts`/`.ts` scripts). The one step not done as written: creating Supabase projects. The owner copied the existing `.env` and `.env.test.local` into the clone (the dev and test projects already exist).
+
+| README step | Result |
+| --- | --- |
+| `npm install` (incl. `prisma generate`) | Pass. Reports the 3 "high" findings of F1; the README now says so and warns against `npm audit fix --force` |
+| `npm run db:migrate` (dev) | **Fail**, F4: replaced in the README by `npx prisma migrate deploy`, which passes |
+| `npm run db:migrate:test` | **Fail** (printed the `dotenv` package's own CLI help), F5: fixed, passes |
+| `npm run db:seed` | Pass: 2 organizations, 5 users, 20 assets |
+| `npm run db:seed:test` | Same failure as `db:migrate:test` before F5; passes after |
+| `npm run dev`, sign in as `maya@brightline.example` | Pass: dashboard for Brightline Media (12 active assets); no console or server errors |
+| `npm test` | Pass: 36 files, 327 tests |
+| `npx playwright install chromium`, `npm run test:e2e` | Pass: 30 tests |
+
+The README holds no secret values: variable names only, and the seed password is referenced by its location in `prisma/seed-data.ts`.
+
 ## Findings and proposed fixes
 
 | # | Finding | Risk | Proposal |
@@ -131,3 +148,5 @@ Production check (synthetic workspace "Northwind Digital"):
 | F1 | `effect` ReDoS advisory in Prisma CLI tooling | Low: build-time tooling, our own config only, vulnerable function unused | **Accepted** 2026-12-08. Recheck `npm audit` on the next Prisma 7.x patch. No `overrides` (an untested version under Prisma's exact pin) |
 | F2 | `_prisma_migrations` has no RLS (dev; production unknown) | Low: no user data, and only matters if the Data API is ever turned back on | **Fixed** 2026-12-08: migration `prisma_migrations_rls` (dev and test applied, production on merge) and `tests/setup/rls.db.test.ts` |
 | F3 | Dev Anthropic key still in `.env` after being partly shown | Medium until revoked | **Done** 2026-12-08: the owner revoked it in the Claude Console |
+| F4 | `npm run db:migrate` (`prisma migrate dev`) fails: it replays migrations into an empty shadow database, where F2's `ALTER TABLE "_prisma_migrations"` finds no table (P3018). `migrate deploy` (CI, Vercel, `db:migrate:test`) creates that table first and is unaffected; the dev database was not touched | Low: setup works with `migrate deploy`; only creating a *new* migration is blocked | **Worked around** 2026-12-09: the README sets up with `npx prisma migrate deploy`. The real fix (make the statement conditional) changes an applied migration's checksum in all three databases, so it is **parked** until a new migration is needed (`docs/parking-lot.md`) |
+| F5 | `db:migrate:test` / `db:seed:test` ran the wrong `dotenv` command: both `dotenv` 18 (which now ships its own CLI) and `dotenv-cli` install a `dotenv` binary, and which one wins depends on install order | Medium: test setup failed on a fresh install | **Fixed** 2026-12-09: the scripts and `.claude/launch.json` call `dotenv-cli`, a name only `dotenv-cli` provides |

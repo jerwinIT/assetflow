@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-09 (Task 5.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 5, Task 5.4: README and stranger-setup test |
+| What I completed | `README.md` (disclosure, demo URL, features, stack, local setup with two Supabase projects and the Data API off, env files, migrate, seed, sign-in, tests, deployment, docs links). Fixes found by the test: scripts and `.claude/launch.json` call `dotenv-cli` (F5); dev setup uses `npx prisma migrate deploy` (F4). Docs: `gate-d-review.md` section 10 and F4/F5, CLAUDE.md (Commands, env-file note, Task 5.4 entry), Parking Lot item for `migrate dev`. |
+| What I tested | Fresh clone in a scratch folder on a second machine (Node 24.22.3 installed with winget; it had Node 22.14, which can't run the `.mts` scripts), following the README: `npm install`, `npx prisma migrate deploy`, `npm run db:migrate:test`, `npm run db:seed`, `npm run db:seed:test`, `npm run dev` + sign-in as Maya (dashboard, no console or server errors), `npm test` (327 passed), `npm run test:e2e` (30 passed). After the fixes the migrate/seed steps were re-run and pass. In the main checkout: `npm run lint`, `npm run typecheck`. |
+| What is still broken / uncertain | `npm run db:migrate` (`prisma migrate dev`) fails in its shadow database on `prisma_migrations_rls` (F4); parked until a new migration is needed (fixing it changes an applied migration's checksum in all three databases). Creating the Supabase projects (README step 2) was not repeated; the existing env files were copied in. |
+| Ideas parked | Make `prisma migrate dev` work again (F4) |
+| Next exact task | Task 5.5: production smoke test and Gate D sign-off |
+
+---
+
 ## 2026-12-09 (Task 5.3)
 
 | Field | Notes |
