@@ -1,6 +1,6 @@
 # Gate D review (Task 5.1): secrets and deployment
 
-Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2), the assistant in production (5.3), the README (5.4) and the production smoke test (5.5) add their sections when they're done.
+Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2, recorded in CLAUDE.md), the assistant in production (5.3, section 9), the README (5.4) and the production smoke test (5.5) add their sections when they're done.
 
 Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **passed (2026-12-08).** F1 accepted, F2 fixed and deployed with PR #24, F3 and the owner checks confirmed by the owner.
 
@@ -92,7 +92,7 @@ I can't see these settings, so the owner checked each one and confirmed all of t
 - [x] **Supabase `assetflow-prod`**: "Enable Data API" is off (Project Settings → Data API). Same for `assetflow-dev` and `assetflow-test`.
 - [x] **Supabase `assetflow-prod`**: the database password is letters and digits only, and isn't reused from dev or test.
 - [x] **Vercel → Settings → Environment Variables**:
-  - `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set for **Production only**, not Preview or Development.
+  - `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set for **Production only**, not Preview or Development. *Correction (2026-12-09, Task 5.3): the owner's screenshot showed all four as Production and Preview. Low risk (`vercel.json` deploys only `main`), but a Preview deployment would have used the production database and secret. Fixed the same day: Production only, redeployed (section 9).*
   - `BETTER_AUTH_SECRET` is its own value, different from dev.
   - No `ANTHROPIC_API_KEY` or `ASSISTANT_*` variables exist yet (they come in Task 5.3).
 - [x] **GitHub → repo → Settings → Secrets**: only `TEST_DATABASE_URL` and `TEST_DIRECT_URL` (the test project). No production or dev values.
@@ -104,6 +104,25 @@ Decided in the Milestone 5 plan (2026-12-08), recorded in `docs/parking-lot.md`:
 
 - Demo sign-up protection: swapped into scope as Task 5.2.
 - Sign-in throttle by IP, fuller server error logs and scheduled reminders: kept parked.
+
+## 9. Assistant in production (Task 5.3, 2026-12-09)
+
+Owner steps (I can't see these settings):
+
+- [x] **Claude Console**: a workspace and API key used only by AssetFlow, with a monthly spend limit set before the key was used. The key was never pasted into chat or the repo.
+- [x] **Vercel → Production env vars**: `ANTHROPIC_API_KEY` (Sensitive) and `ASSISTANT_ENABLED=true`, Production only, then a redeploy.
+- [x] **Variable names checked** (owner's screenshots of the list, 2026-12-09): no `ASSISTANT_MODEL_PROVIDER`, `ASSISTANT_STUB_ALLOWED`, `ASSISTANT_DAILY_USER_CAP` or `ASSISTANT_DAILY_GLOBAL_CAP`. The first screenshot showed `ASSISTANT_ENABLED` and the four Task 5.1 variables (`DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`) scoped to **Production and Preview** (see section 7). The owner changed all six to **Production only** (`DATABASE_URL` and `BETTER_AUTH_SECRET` recreated as Sensitive, which also cleared Vercel's "Needs Attention" badge on `DATABASE_URL`) and redeployed. After the redeploy: `/api/health` 200 ok, no errors in Vercel's logs, the existing session still valid (sign-in secret unchanged) and the Assistant link and form shown.
+
+Code checks:
+
+- **Stub can't run on Vercel**: `stubModelClient()` throws whenever `VERCEL` is set, before `ASSISTANT_STUB_ALLOWED` is considered. `stub.test.ts` covers `VERCEL` + `NODE_ENV=production` + `ASSISTANT_STUB_ALLOWED=true` (and `getModelClient()` with provider `stub`), and an unset provider with no key giving `MODEL_NOT_CONFIGURED`.
+- **Caps are the defaults**: `dailyCaps()` returns 20 per user / 200 global unless `ASSISTANT_DAILY_*` is set (`assistant.service.db.test.ts`); production sets neither.
+
+Production check (synthetic workspace "Northwind Digital"):
+
+- `/api/health` → `{"status":"ok"}`; the nav shows Assistant (flag on).
+- Request "Mark extra-demo.example as needs attention" → proposed: Edit "Extra column", Status Active → Needs attention, expiry 15 minutes.
+- Confirmed → "Asset updated". The asset shows Needs attention and its history has "Admin edited this asset via the assistant" (Status Active → Needs attention). No console errors.
 
 ## Findings and proposed fixes
 

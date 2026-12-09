@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseModelOutput } from "./action-schema";
+import { getModelClient } from "./model-client";
 import { stubModelClient } from "./stub";
 
 describe("stub model client", () => {
@@ -43,5 +44,26 @@ describe("stub model client", () => {
     expect(() => stubModelClient()).toThrow();
     vi.stubEnv("ASSISTANT_STUB_ALLOWED", "true");
     expect(() => stubModelClient()).not.toThrow();
+  });
+
+  // Task 5.3: production on Vercel. ASSISTANT_STUB_ALLOWED never overrides the Vercel guard.
+  it("refuses to run on Vercel even in production with the stub allowed", () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ASSISTANT_STUB_ALLOWED", "true");
+    expect(() => stubModelClient()).toThrow();
+    vi.stubEnv("ASSISTANT_MODEL_PROVIDER", "stub");
+    expect(() => getModelClient()).toThrow();
+  });
+
+  it("uses the real provider when ASSISTANT_MODEL_PROVIDER is unset (no key: not configured)", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("ASSISTANT_MODEL_PROVIDER", undefined);
+    vi.stubEnv("ANTHROPIC_API_KEY", undefined);
+    expect(await getModelClient().propose("Archive summitoutfitters.example.")).toEqual({
+      ok: false,
+      code: "MODEL_NOT_CONFIGURED",
+      usage: null,
+    });
   });
 });

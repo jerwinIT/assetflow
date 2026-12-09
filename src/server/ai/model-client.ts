@@ -29,7 +29,7 @@ export interface ModelClient {
   propose(requestText: string): Promise<ModelResult>;
 }
 
-// Feature flag (default off; production stays off until Gate D). When off, nothing calls the model.
+// Feature flag (default off; on in production since Task 5.3). When off, nothing calls the model.
 export function isAssistantEnabled(): boolean {
   return process.env.ASSISTANT_ENABLED === "true";
 }

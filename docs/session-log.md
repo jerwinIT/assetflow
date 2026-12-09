@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-09 (Task 5.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 5, Task 5.3: assistant on in production |
+| What I completed | Owner: AssetFlow-only Claude Console workspace and key with a monthly spend limit; `ANTHROPIC_API_KEY` and `ASSISTANT_ENABLED=true` in Vercel Production only; redeploy. Code: two tests in `stub.test.ts` (stub refuses on Vercel even with production + `ASSISTANT_STUB_ALLOWED=true`; unset provider without key is `MODEL_NOT_CONFIGURED`). Docs: CLAUDE.md, `.env.example`, `model-client.ts` comment, `docs/gate-d-review.md` section 9. |
+| What I tested | `npm run lint`, `npm run typecheck`, `npm test` (327 passed). Production: `/api/health` ok; one real request in a synthetic workspace proposed (Status Active → Needs attention), confirmed, history shows "via the assistant"; no console errors. No e2e run (no app change). |
+| What is still broken / uncertain | The owner's screenshot of the Vercel variables showed `ASSISTANT_ENABLED` and the four Task 5.1 variables scoped to Production **and Preview**, which contradicted the Task 5.1 record. All six are now Production only and production is redeployed (health ok, session still valid, Assistant shown); `gate-d-review.md` sections 7 and 9 record the correction. |
+| Ideas parked | None |
+| Next exact task | Task 5.4: README and stranger-setup test |
+
+---
+
 ## 2026-12-09 (Task 5.2)
 
 | Field | Notes |
