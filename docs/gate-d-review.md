@@ -2,7 +2,7 @@
 
 Gate D: a public demo environment is available, setup instructions work, and secrets are not exposed. This document covers the **secrets and production-configuration** part (Task 5.1). The demo data (5.2), the assistant in production (5.3), the README (5.4) and the production smoke test (5.5) add their sections when they're done.
 
-Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **F1 accepted and F2 fixed (approved 2026-12-08); F3 and the owner checks open.**
+Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **passed (2026-12-08).** F1 accepted, F2 fixed and deployed with PR #24, F3 and the owner checks confirmed by the owner.
 
 ## Summary
 
@@ -14,7 +14,7 @@ Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **F1 accepted and F2 fixed (
 | 4 | Dependencies | **Pass, one advisory accepted (F1)** | `npm audit`: 3 "high" = one advisory in Prisma CLI tooling (F1); `cn` verified |
 | 5 | Server logs | **Pass** | Only error names, codes and ids are logged |
 | 6 | Production endpoints | **Pass** | `/api/health` 200 `{"status":"ok"}` with `no-store` and HSTS; `/api/auth/*` 404 |
-| 7 | Production configuration | **Owner to confirm** | Dashboard settings I can't see (below) |
+| 7 | Production configuration | **Pass** | Confirmed by the owner, 2026-12-08 (section 7) |
 | 8 | Parked Gate D items | **Decided** | `docs/parking-lot.md` (Milestone 5 plan, 2026-12-08) |
 
 ## 1. Git history
@@ -87,16 +87,16 @@ Reviewed 2026-12-08 on `main` at `eea7cf4`. Status: **F1 accepted and F2 fixed (
 
 ## 7. Owner checks (dashboard settings)
 
-I can't see these settings. Please confirm each one, then it gets ticked here.
+I can't see these settings, so the owner checked each one and confirmed all of them on 2026-12-08.
 
-- [ ] **Supabase `assetflow-prod`**: "Enable Data API" is off (Project Settings → Data API). Same for `assetflow-dev` and `assetflow-test`.
-- [ ] **Supabase `assetflow-prod`**: the database password is letters and digits only, and isn't reused from dev or test.
-- [ ] **Vercel → Settings → Environment Variables**:
+- [x] **Supabase `assetflow-prod`**: "Enable Data API" is off (Project Settings → Data API). Same for `assetflow-dev` and `assetflow-test`.
+- [x] **Supabase `assetflow-prod`**: the database password is letters and digits only, and isn't reused from dev or test.
+- [x] **Vercel → Settings → Environment Variables**:
   - `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set for **Production only**, not Preview or Development.
   - `BETTER_AUTH_SECRET` is its own value, different from dev.
   - No `ANTHROPIC_API_KEY` or `ASSISTANT_*` variables exist yet (they come in Task 5.3).
-- [ ] **GitHub → repo → Settings → Secrets**: only `TEST_DATABASE_URL` and `TEST_DIRECT_URL` (the test project). No production or dev values.
-- [ ] **Anthropic**: the dev key used in the Task 4.5 run (partly visible in a screenshot) is deleted in the Claude Console and removed from `.env`, with `ASSISTANT_MODEL_PROVIDER=stub` again. `.env` still has an `ANTHROPIC_API_KEY` value today. Task 5.3 needs a new key for production, with a spend limit.
+- [x] **GitHub → repo → Settings → Secrets**: only `TEST_DATABASE_URL` and `TEST_DIRECT_URL` (the test project). No production or dev values.
+- [x] **Anthropic**: the dev key used in the Task 4.5 run (partly visible in a screenshot) is deleted in the Claude Console and removed from `.env`, with `ASSISTANT_MODEL_PROVIDER=stub` again. Revoked by the owner. `ASSISTANT_MODEL_PROVIDER=stub` checked in `.env` on 2026-12-08; the revoked value on its `ANTHROPIC_API_KEY` line was then cleared. Task 5.3 needs a new key for production, with a spend limit.
 
 ## 8. Parked Gate D items
 
@@ -111,4 +111,4 @@ Decided in the Milestone 5 plan (2026-12-08), recorded in `docs/parking-lot.md`:
 | --- | --- | --- | --- |
 | F1 | `effect` ReDoS advisory in Prisma CLI tooling | Low: build-time tooling, our own config only, vulnerable function unused | **Accepted** 2026-12-08. Recheck `npm audit` on the next Prisma 7.x patch. No `overrides` (an untested version under Prisma's exact pin) |
 | F2 | `_prisma_migrations` has no RLS (dev; production unknown) | Low: no user data, and only matters if the Data API is ever turned back on | **Fixed** 2026-12-08: migration `prisma_migrations_rls` (dev and test applied, production on merge) and `tests/setup/rls.db.test.ts` |
-| F3 | Dev Anthropic key still in `.env` after being partly shown | Medium until revoked | **Owner**: delete the key in the Claude Console (section 7) |
+| F3 | Dev Anthropic key still in `.env` after being partly shown | Medium until revoked | **Done** 2026-12-08: the owner revoked it in the Claude Console |
