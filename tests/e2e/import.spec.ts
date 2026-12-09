@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { addMemberToAdminsWorkspace } from "./db";
@@ -48,6 +50,25 @@ test("an admin previews a CSV and sees valid and invalid rows; nothing is saved"
   // Preview only: the workspace still has no assets.
   await page.goto("/assets");
   await expect(page.getByTestId("assets-empty")).toBeVisible();
+});
+
+// Task 5.2: the sample CSV downloads from the Import page and previews as 9 valid, 3 invalid.
+test("an admin downloads the sample CSV and previews it", async ({ page }) => {
+  await signUpWithWorkspace(page, "import-sample");
+  await page.goto("/import");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByTestId("import-sample-link").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("assetflow-sample.csv");
+  // Playwright stores downloads under a random name, so upload the bytes under the real file name.
+  const buffer = await readFile(await download.path());
+
+  await field(page, "CSV file").setInputFiles({ name: download.suggestedFilename(), mimeType: "text/csv", buffer });
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-total")).toHaveText("12");
+  await expect(page.getByTestId("import-valid-count")).toHaveText("9");
+  await expect(page.getByTestId("import-invalid-count")).toHaveText("3");
 });
 
 test("an admin confirms the preview: valid rows are saved and marked as imported", async ({ page }) => {

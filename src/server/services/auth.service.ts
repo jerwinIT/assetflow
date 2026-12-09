@@ -12,13 +12,18 @@ import {
   recordSignInFailure,
   THROTTLED_MESSAGE,
 } from "./sign-in-throttle";
+import { isSignUpCapReached, SIGN_UP_CAP_MESSAGE } from "./sign-up-cap";
 
 export type AuthResult = { ok: true } | { ok: false; error: string };
 
 // Inputs are already zod-validated by the calling Server Action. The nextCookies() plugin sets
 // the session cookie on the Server Action response.
 
+// Capped (Task 5.2): once today's sign-ups reach the daily cap, refused before Better Auth is
+// called, so no account is created.
 export async function signUpWithEmail(input: SignUpInput): Promise<AuthResult> {
+  if (await isSignUpCapReached()) return { ok: false, error: SIGN_UP_CAP_MESSAGE };
+
   try {
     await auth.api.signUpEmail({ body: input, headers: await headers() });
     return { ok: true };

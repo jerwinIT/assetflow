@@ -361,6 +361,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: penetration testing, new security headers or tooling unless a finding requires it, IP-based limits
 ```
 
+**Status (2026-12-08): done.** No secrets found in git history, the client bundle or the logs. `cn` verified. The `effect` advisory in Prisma CLI tooling was accepted (F1). RLS on `_prisma_migrations` was fixed with a migration and a db test that checks every `public` table (F2). The owner confirmed the dashboard settings and revoked the dev Anthropic key (F3). Details in `docs/gate-d-review.md`.
+
 ### Task 5.2 — Demo data and sign-up protection
 ```
 TASK: Make the public demo usable and bound its abuse. Plan first; wait for approval.
@@ -372,6 +374,8 @@ ACCEPTANCE CRITERIA:
 - Tests: cap reached, cap not reached, sample CSV previews with the expected valid/invalid counts
 OUT OF SCOPE: CAPTCHA, email verification, IP limits, shared demo account, scheduled cleanup of demo accounts
 ```
+
+**Status (2026-12-09): done.** `public/samples/assetflow-sample.csv` (12 rows: 9 valid covering every category and status, 3 invalid) is linked from the Import page. Sign-up is capped at 50 new accounts per UTC day (`SIGN_UP_DAILY_CAP` overrides it), checked before Better Auth is called. The demo notice is on the landing, sign-in, sign-up and onboarding screens. Lint, typecheck, `npm test` (325) and `npm run test:e2e` (30) passed.
 
 ### Task 5.3 — Assistant on in production
 ```

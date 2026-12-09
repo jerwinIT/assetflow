@@ -1,0 +1,13 @@
+name,domain,category,status,assignee,notes
+Lumen Bakery website,lumenbakery.example,Website,Active,,Client site on the shared plan
+Lumen Bakery online shop,shop.lumenbakery.example,Website,Pending,,Launches next month
+Riverside Dental domain,riversidedental.example,Domain,Needs attention,,Renewal due in 30 days
+Riverside Dental hosting,,Hosting,active,,Shared hosting plan
+Kestrel Outdoor Instagram,,Social account,,,Empty status means Active
+Kestrel Outdoor old website,kestreloutdoor.example,website,inactive,,Retired after the rebrand
+Spring sale landing page,https://www.spring-sale.kestreloutdoor.example/,Website,Inactive,,Campaign ended
+Brand style guide,,Other,Pending,,"Kept by the design team, updated quarterly"
+Fernhill Cafe domain,fernhillcafe.example,DOMAIN,ACTIVE,,
+,orphan-site.example,Domain,Active,,Invalid: the name is missing
+Harbor newsletter,harbornews.example,Newsletter,Active,,Invalid: not a category
+Lumen Bakery duplicate,https://lumenbakery.example/,Website,Active,,Invalid: same domain as row 2

@@ -14,6 +14,7 @@ import {
   IMPORT_COLUMNS,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_ROWS,
+  IMPORT_SAMPLE_PATH,
   type ImportConfirmed,
   type ImportConfirmState,
   type ImportInvalidRow,
@@ -102,6 +103,18 @@ export function ImportUpload() {
             Up to {IMPORT_MAX_BYTES / (1024 * 1024)} MB and {IMPORT_MAX_ROWS} rows. Header row with the columns{" "}
             <span className="font-mono">{IMPORT_COLUMNS.join(", ")}</span> (name and category required). Assignee is
             a member&apos;s email; an empty status means Active.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            New here?{" "}
+            <a
+              href={IMPORT_SAMPLE_PATH}
+              download
+              className="text-mint underline-offset-4 hover:underline"
+              data-testid="import-sample-link"
+            >
+              Download a sample CSV
+            </a>{" "}
+            with fictional assets, including a few invalid rows.
           </p>
         </div>
         <FormAlert message={error} />
