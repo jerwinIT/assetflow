@@ -49,6 +49,8 @@ export default defineConfig({
       // The daily caps count every request in the shared test database, across runs.
       ASSISTANT_DAILY_USER_CAP: "1000000",
       ASSISTANT_DAILY_GLOBAL_CAP: "1000000",
+      // The daily sign-up cap (Task 5.2) counts every e2e sign-up in the shared test database.
+      SIGN_UP_DAILY_CAP: "1000000",
     },
   },
 });

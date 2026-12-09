@@ -1,5 +1,6 @@
 import "server-only";
 
+import { startOfUtcDay } from "@/lib/utc-day";
 import { assetInputSchema, normalizeDomain, type AssetInput } from "@/lib/validation/asset";
 import { assistantRequestSchema } from "@/lib/validation/assistant";
 import { parseModelOutput, type AssetTarget, type AssistantModelAction } from "@/server/ai/action-schema";
@@ -71,9 +72,7 @@ export function dailyCaps(): DailyCaps {
   };
 }
 
-export function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
+export { startOfUtcDay };
 
 // Test seams only: the Server Action passes none of these.
 export type ProposeOptions = { caps?: DailyCaps; now?: Date };

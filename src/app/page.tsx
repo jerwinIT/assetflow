@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { DemoNotice } from "@/components/demo-notice";
 import { Button } from "@/components/ui/button";
 import { getDatabaseStatus } from "@/server/services/health.service";
 
@@ -25,6 +26,7 @@ export default function Home() {
           <Link href="/sign-up">Create an account</Link>
         </Button>
       </div>
+      <DemoNotice />
       <Suspense
         fallback={<p className="font-mono text-xs text-muted-foreground">Database: checking…</p>}
       >

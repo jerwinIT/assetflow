@@ -8,3 +8,5 @@ Object.assign(process.env, loadTestDatabaseEnv());
 // that check the caps pass their own small ones.
 process.env.ASSISTANT_DAILY_USER_CAP = "1000000";
 process.env.ASSISTANT_DAILY_GLOBAL_CAP = "1000000";
+// Same for the daily sign-up cap (Task 5.2): every test run creates users in the shared database.
+process.env.SIGN_UP_DAILY_CAP = "1000000";

@@ -7,6 +7,10 @@ export const IMPORT_MAX_BYTES = 1024 * 1024; // 1 MB
 export const IMPORT_MAX_ROWS = 1000; // data rows, header excluded
 export const IMPORT_FILE_NAME_MAX = 200;
 
+// Synthetic sample file for the public demo (Task 5.2), served from public/. 12 rows: 9 valid
+// (every category and status) and 3 invalid, to show what the preview reports.
+export const IMPORT_SAMPLE_PATH = "/samples/assetflow-sample.csv";
+
 // Fixed header (no column mapping in the MVP). Order in the file doesn't matter; case and
 // surrounding spaces are ignored. `assignee` holds a workspace member's email.
 export const IMPORT_COLUMNS = ["name", "domain", "category", "status", "assignee", "notes"] as const;

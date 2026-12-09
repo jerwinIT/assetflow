@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-09 (Task 5.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 5, Task 5.2: demo data and sign-up protection |
+| What I completed | Synthetic sample CSV in `public/samples/` (12 rows: 9 valid covering every category and status, 3 invalid: missing name, unknown category, repeated domain), linked from the Import page. Global daily sign-up cap (`sign-up-cap.ts`, default 50 per UTC day from `user.createdAt`, `SIGN_UP_DAILY_CAP` overrides it, 0 closes sign-up), checked in `signUpWithEmail` before Better Auth. `DemoNotice` on the landing page and in `AuthFrame` (sign-in, sign-up, onboarding). `startOfUtcDay` moved to `src/lib/utc-day.ts`; the assistant re-exports it. |
+| What I tested | `npm run lint`, `npm run typecheck`, `npm test` (325 passed: new cap db test, env parsing, sign-up refused/allowed with Better Auth mocked, sample CSV preview 12/9/3 with exact reasons), `npm run test:e2e` (30 passed: demo notice on public pages, sample download → preview 12/9/3). The first e2e run failed only the new sample test (Playwright saves downloads without `.csv`; fixed). A targeted rerun had 3 import tests time out at "Create workspace" (hosted test DB slow); the full rerun passed. Checked the notice on the sign-up page in the dev server. |
+| What is still broken / uncertain | The cap is global, so someone can use up a day's sign-ups (accepted; IP limits parked). Concurrent sign-ups can overshoot it slightly. Not yet checked on production (Task 5.5). |
+| Ideas parked | None |
+| Next exact task | Task 5.3: assistant on in production |
+
+---
+
 ## 2026-12-08 (Task 5.1)
 
 | Field | Notes |
@@ -11,9 +24,9 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 | Milestone / task | Milestone 5, Task 5.1: Gate D security review |
 | What I completed | `docs/gate-d-review.md`. No secrets found in git history, the client bundle or the logs. `cn` verified. F1 (`effect` advisory in Prisma CLI tooling) accepted. F2 fixed: migration `prisma_migrations_rls` (dev had RLS off on `_prisma_migrations`; test already had it on through Supabase's `ensure_rls` trigger) and `tests/setup/rls.db.test.ts`. |
 | What I tested | Migration applied to dev and test; `prisma migrate status` up to date on dev. `npm run lint`, `npm run typecheck`, `npm test` (316 passed). The RLS test passed before the migration because the test database already had RLS on that table, so it was never seen failing for F2. Production: `/api/health` 200, `/api/auth/sign-up/email` 404. No e2e run (no app change). |
-| What is still broken / uncertain | Owner checks in `docs/gate-d-review.md` section 7 are open (Data API off, Vercel env scopes, prod password, GitHub secrets). F3: the dev Anthropic key is still in `.env` and needs revoking. Production's `_prisma_migrations` RLS state is unknown until the migration deploys. |
+| What is still broken / uncertain | Resolved after PR #24 merged: the owner confirmed every section 7 check (Data API off in all three projects, prod password, Vercel env scopes, GitHub secrets) and revoked the dev Anthropic key (F3). Production `/api/health` ok after the deploy. The revoked key's value was then cleared from `.env`. |
 | Ideas parked | None |
-| Next exact task | Owner checks + F3, then Task 5.2: demo data and sign-up cap |
+| Next exact task | Task 5.2: demo data and sign-up cap |
 
 ---
 

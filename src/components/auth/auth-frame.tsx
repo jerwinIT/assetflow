@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { DemoNotice } from "@/components/demo-notice";
+
 // Centered single-column frame for sign-in, sign-up, and onboarding.
 export function AuthFrame({
   kicker,
@@ -30,6 +32,7 @@ export function AuthFrame({
         </header>
         {children}
         {footer ? <div className="text-sm text-muted-foreground">{footer}</div> : null}
+        <DemoNotice />
       </div>
     </main>
   );

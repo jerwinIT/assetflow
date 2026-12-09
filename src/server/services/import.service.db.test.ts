@@ -1,6 +1,10 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { IMPORT_MAX_BYTES } from "@/lib/import";
+import { ASSET_CATEGORIES, ASSET_STATUSES } from "@/lib/assets";
+import { IMPORT_MAX_BYTES, IMPORT_SAMPLE_PATH } from "@/lib/import";
 import type { OrgContext } from "@/server/context";
 import { assetRepo } from "@/server/db/repositories/asset.repo";
 import { importRepo } from "@/server/db/repositories/import.repo";
@@ -106,6 +110,27 @@ describe("previewImport", () => {
 
     const job = await importRepo(admin).findById(result.data.importJobId);
     expect(job).toMatchObject({ totalRows: 5, validRows: 1, invalidRows: 4 });
+  });
+
+  // Task 5.2: the downloadable sample file, previewed in a new, empty workspace like a demo visitor's.
+  it("previews the public sample CSV: 9 valid rows covering every category and status, 3 invalid", async () => {
+    const sample = await createOrgWithMember(tag, "sample");
+    const bytes = new Uint8Array(await readFile(fileURLToPath(new URL("../../../public" + IMPORT_SAMPLE_PATH, import.meta.url))));
+
+    const result = await previewImport(sample, { fileName: "assetflow-sample.csv", bytes });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.totalRows).toBe(12);
+    expect(result.data.valid).toHaveLength(9);
+    expect(new Set(result.data.valid.map((r) => r.values.category))).toEqual(new Set(ASSET_CATEGORIES));
+    expect(new Set(result.data.valid.map((r) => r.values.status))).toEqual(new Set(ASSET_STATUSES));
+    expect(result.data.valid.every((r) => r.values.domain === null || r.values.domain.endsWith(".example"))).toBe(true);
+    expect(result.data.invalid.map((r) => [r.rowNumber, r.reasons])).toEqual([
+      [11, ["Enter a name for the asset."]],
+      [12, [ROW_MESSAGES.category]],
+      [13, [ROW_MESSAGES.duplicateInFile(2)]],
+    ]);
   });
 
   it("rejects empty, header-only, oversized and malformed files without creating a job", async () => {
