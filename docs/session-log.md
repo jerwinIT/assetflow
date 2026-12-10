@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Milestone 7 plan)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7 (UI refresh): plan only |
+| What I completed | Reviewed why the UI reads as generic (document-style layout, dashboard that doesn't show what needs attention, equal visual weight, no icons or identity cues, heavy filter form). Planned Tasks 7.1–7.5 with reference apps for patterns; the sidebar shell moved into scope from the Parking Lot; command bar parked. |
+| What I tested | Nothing: no code changed. Checked that `radix-ui` (Dialog) is installed and that `docs/design.md` already specifies the shell and inline SVG icons, so no new dependency is needed. |
+| What is still broken / uncertain | PR #33 (Gate E sign-off) must merge before this plan's PR. |
+| Ideas parked | Command bar (⌘K) |
+| Next exact task | Task 7.1: app shell (plan first) |
+
+---
+
 ## 2026-12-10 (Task 6.5)
 
 | Field | Notes |
