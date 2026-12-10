@@ -30,3 +30,33 @@ test("dashboard shows the empty state, then counts a new asset", async ({ page }
   await expect(count("dashboard-by-category", "HOSTING")).toHaveText("1");
   await expect(count("dashboard-by-category", "DOMAIN")).toHaveText("0");
 });
+
+// Task 7.2: the dashboard leads with what needs attention, links into the filtered list, and
+// shows recent changes.
+test("dashboard lists assets that need attention and recent activity", async ({ page }) => {
+  test.slow();
+  await signUpWithWorkspace(page, "dashboard-attention");
+
+  await page.goto("/assets/new");
+  await field(page, "Name", { exact: true }).fill("Northwind checkout");
+  await choose(page, "Category", "Website");
+  await choose(page, "Status", "Needs attention");
+  await page.getByRole("button", { name: "Create asset" }).click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?saved=created$/);
+
+  await page.goto("/dashboard");
+  const attention = page.getByTestId("dashboard-attention");
+  await expect(attention.getByTestId("attention-item")).toHaveCount(1);
+  await expect(attention.getByTestId("attention-item")).toContainText("Northwind checkout");
+  await expect(attention.getByTestId("attention-item")).toContainText("Unassigned");
+  await expect(page.getByTestId("unassigned-count")).toHaveText("1");
+
+  const activity = page.getByTestId("recent-activity").getByTestId("activity-item");
+  await expect(activity.first()).toHaveAttribute("data-action", "CREATED");
+  await expect(activity.first()).toContainText("created Northwind checkout");
+
+  // The status tile opens the asset list with that filter.
+  await page.locator('[data-testid="dashboard-row"][data-key="NEEDS_ATTENTION"]').first().click();
+  await expect(page).toHaveURL(/\/assets\?status=NEEDS_ATTENTION$/);
+  await expect(page.getByTestId("assets-table").getByRole("link", { name: "Northwind checkout" })).toBeVisible();
+});

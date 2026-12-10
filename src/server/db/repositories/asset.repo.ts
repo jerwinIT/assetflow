@@ -110,6 +110,18 @@ export function assetRepo(ctx: OrgContext, client: DbClient = db) {
       return groups.map((g) => ({ status: g.status, category: g.category, count: g._count._all }));
     },
 
+    // Dashboard (Task 7.2): active assets that need attention, most recently updated first.
+    listNeedsAttention: (take: number) =>
+      client.asset.findMany({
+        where: { archivedAt: null, status: "NEEDS_ATTENTION", ...scope },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        take,
+        include: { assignee: personSelect },
+      }),
+
+    // Dashboard (Task 7.2): active assets with nobody responsible.
+    countUnassigned: () => client.asset.count({ where: { archivedAt: null, assigneeId: null, ...scope } }),
+
     create: (data: AssetCreateData) =>
       client.asset.create({ data: { ...pickAssetFields(data), createdById: ctx.userId, ...scope } }),
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toDashboardSummary } from "./dashboard";
+import { toDashboardSummary, toRecentActivity } from "./dashboard";
 
 describe("dashboard summary shaping", () => {
   it("lists every status and category with zeros for an empty workspace", () => {
@@ -45,5 +45,54 @@ describe("dashboard summary shaping", () => {
     ]);
     expect(summary.byStatus.map((r) => r.percent)).toEqual([67, 33, 0, 0]);
     expect(summary.byCategory.find((r) => r.key === "OTHER")?.percent).toBe(100);
+  });
+});
+
+describe("recent activity shaping", () => {
+  const asset = { id: "a1", name: "Main site" };
+  const actor = { name: "Maya Okafor" };
+  const at = new Date("2026-12-10T08:00:00Z");
+
+  it("lists changed field labels for edits only, and keeps the asset and markers", () => {
+    const items = toRecentActivity(
+      [
+        {
+          id: "x2",
+          action: "UPDATED",
+          createdAt: at,
+          changes: { status: { from: "ACTIVE", to: "NEEDS_ATTENTION" }, assigneeId: { from: null, to: "u9" } },
+          proposalId: "p1",
+          actor,
+          asset,
+        },
+        {
+          id: "x1",
+          action: "CREATED",
+          createdAt: at,
+          changes: { name: "Main site", category: "WEBSITE" },
+          importJobId: "j1",
+          actor,
+          asset,
+        },
+        { id: "x0", action: "ARCHIVED", createdAt: at, changes: null, actor, asset },
+      ],
+      [],
+    );
+
+    expect(items.map((i) => [i.id, i.action, i.changedFields, i.imported, i.viaAssistant])).toEqual([
+      ["x2", "UPDATED", ["Status", "Assignee"], false, true],
+      ["x1", "CREATED", [], true, false],
+      ["x0", "ARCHIVED", [], false, false],
+    ]);
+    expect(items[0].asset).toEqual(asset);
+    expect(items[0].actorName).toBe("Maya Okafor");
+  });
+
+  it("still shows an edit whose stored changes are malformed, without fields", () => {
+    const [item] = toRecentActivity(
+      [{ id: "x3", action: "UPDATED", createdAt: at, changes: "not json", actor, asset }],
+      [],
+    );
+    expect(item.changedFields).toEqual([]);
   });
 });
