@@ -42,7 +42,8 @@ test("create, view, edit and archive an asset", async ({ page }) => {
   await expect(page.getByRole("definition").getByText("Main marketing site.", { exact: true })).toBeVisible();
   // Select values were posted: category and assignee are saved
   await expect(page.getByText("Website").first()).toBeVisible();
-  await expect(page.getByText(`e2e-assets-${unique}@assetflow.test`)).toBeVisible();
+  // Scoped to the page content: the sidebar also shows the signed-in user's email (Task 7.1).
+  await expect(page.getByRole("main").getByText(`e2e-assets-${unique}@assetflow.test`)).toBeVisible();
   // History: one CREATED entry by the signed-in user
   const history = page.getByTestId("history-entry");
   await expect(history).toHaveCount(1);

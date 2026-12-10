@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Task 7.1)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7, Task 7.1: app shell |
+| What I completed | Sidebar shell from 1024px and a Radix Dialog drawer below it; inline SVG icons; server-decided nav items with a client-side current-page mark; quiet sidebar Sign out. No new dependency. |
+| What I tested | `npm run lint`, `npm run typecheck`; `npm test` 331 passed (37 files); `npm run test:e2e` 32 passed (new `shell.spec.ts`; one `assets.spec.ts` selector scoped to the page content after the first run failed on the sidebar's email). Browser check at 375, 768, 1366, 1440 on `dev-assistant-stub`: drawer open/Escape/focus return/close on navigation, no horizontal scroll, no console errors. |
+| What is still broken / uncertain | Pages keep their old centered widths next to the sidebar until Task 7.4. |
+| Ideas parked | None new |
+| Next exact task | Task 7.2: dashboard built around attention (plan first) |
+
+---
+
 ## 2026-12-10 (Milestone 7 plan)
 
 | Field | Notes |
