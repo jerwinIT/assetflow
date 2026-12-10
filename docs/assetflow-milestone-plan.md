@@ -430,7 +430,7 @@ OUT OF SCOPE: load testing, uptime monitoring, custom domain
 
 **Outcome:** someone reading the repo or opening the live demo understands in about five minutes what AssetFlow does, how it is built and why: real screenshots, a short demo, diagrams and an honest case study.
 
-**Exit condition (Gate E):** the README shows screenshots, the live demo URL, the architecture diagram and a link to the case study; `docs/case-study.md` is complete with the disclosure text; every link and image renders on GitHub; the milestone review is written. Then, and only then, start LeadPilot.
+**Exit condition (Gate E):** the README shows screenshots, the live demo URL, the architecture diagram and a link to the case study; `docs/case-study.md` is complete with the disclosure text; every link and image renders on GitHub; the milestone review is written. Then, and only then, start the next project (DomainOps since 2026-12-10, see the Milestone 6 review; LeadPilot after it).
 
 **Decisions (approved 2026-12-10):**
 1. **Screenshot data:** local dev with the seed data (Brightline Media: several members, real history), not production, whose workspaces are new and nearly empty.
@@ -505,6 +505,15 @@ ACCEPTANCE CRITERIA:
 - Parking Lot reviewed; Milestone 6 review, session log and CLAUDE.md updated
 OUT OF SCOPE: new features, the sidebar redesign
 ```
+
+**Status (2026-12-10): done; Gate E passes once the owner has rewritten case study section 10.** On github.com (public repo, `main` after PR #31): the README's 7 screenshots load at full size (1440 px, the mobile one 390 px); all 5 Mermaid diagrams render (README and case study request path, architecture overview and assistant sequence, data-model ER diagram); all 37 relative links in the README, case study, architecture and data-model docs resolve; the live demo and `/api/health` answer 200. README order unchanged (title, disclosure, live demo, case study link, screenshots, features, stack, how it works, setup, tests, deployment, docs): it already meets the exit condition. Parking Lot: every open row has a Gate E decision (all kept parked; none swapped in). The links are checked once more after this task's PR merges.
+
+### Milestone 6 review (2026-12-10)
+
+- [x] **Demonstrated the outcome end to end:** the README shows the live demo URL, screenshots, the request-path diagram and the case study link; the case study covers problem, scope, decisions with trade-offs, evidence and limits; everything renders on GitHub (Task 6.5).
+- [x] **Every acceptance criterion honestly checked**, with two recorded changes: Task 6.3 has no recorded video (the owner demos live on request, from a private kit outside the repository), and case study section 10 is the owner's to rewrite, so Gate E is signed off only after that.
+- [x] **New ideas moved to the Parking Lot:** none new in Milestone 6. All open rows reviewed and kept parked; the case study lists the top five as next steps.
+- [x] **Proceed:** after the section 10 rewrite, AssetFlow is complete as a portfolio project. **Change of order (2026-12-10):** the next project is **DomainOps**, not LeadPilot: a separate repository (not a rework of AssetFlow), framed as a reconciliation engine (sync runs, discrepancies, an exception review queue) beside an Airtable-style inventory, with mock registrar APIs. It may copy AssetFlow's proven patterns (auth, org scoping, RLS, test database, CI) as a starting point, but shares no code with it. LeadPilot follows DomainOps. `docs/playbook.md` is the original multi-project plan and is left as written. Known limits carried forward in AssetFlow: F1 (`effect` advisory in Prisma CLI tooling), F4 (fix before any new migration), caps that one person can use up, and production smoke-test workspaces with no deletion.
 
 ---
 

@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Task 6.5)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 6, Task 6.5: Gate E review and sign-off |
+| What I completed | GitHub rendering check of `main`; Parking Lot Gate E review (10 open rows, all kept parked); Task 6.5 status and Milestone 6 review; next project changed to DomainOps (separate repository), LeadPilot after it; CLAUDE.md decision line. Docs only. |
+| What I tested | On github.com: 7 README screenshots load, 5 Mermaid diagrams render (README, case study, architecture ×2, data model), 37 relative links resolve (local script, checked against GitHub's pages). Live demo and `/api/health` return 200. No app code changed, so no test run. |
+| What is still broken / uncertain | Case study section 10 is still Claude's draft; Gate E is signed off once the owner rewrites it. Links to be rechecked on GitHub after this PR merges. |
+| Ideas parked | None new |
+| Next exact task | Owner rewrites case study section 10; merge; then DomainOps: problem statement and one-page brief |
+
+---
+
 ## 2026-12-10 (Task 6.4)
 
 | Field | Notes |
