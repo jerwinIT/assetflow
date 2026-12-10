@@ -549,6 +549,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: collapsible desktop sidebar, workspace switcher, user menu
 ```
 
+**Status (2026-12-10): done.** `src/app/(app)/layout.tsx` is now a sidebar shell: a 240px sticky sidebar from 1024px (wordmark, workspace name and role, the "Main" navigation with icons and `aria-current`, the user's name and email, a quiet Sign out); below 1024px a top bar whose menu button opens the same server-rendered sidebar body in a Radix Dialog drawer (`src/components/shell/mobile-nav.tsx`), which closes on Escape, on any link or Sign out, and returns focus to the button. Which items show is decided on the server (`navItemsFor` from `can()` and the flag); the client component only marks the current page (`isActive`, unit-tested). Icons in `src/components/icons.tsx`; the drawer slides in only without reduced motion (`globals.css`). Pages are unchanged (Task 7.4 fits them). Checked in the browser at 375, 768, 1366 and 1440: no horizontal scroll, no console errors. Lint and typecheck pass; `npm test` 331 passed (37 files); `npm run test:e2e` 32 passed, including the new `shell.spec.ts` (desktop current page; drawer open, Escape, focus return, navigate-and-close, no overflow at 375). One selector in `assets.spec.ts` was scoped to the page content, because the sidebar now also shows the signed-in user's email.
+
 ### Task 7.2 — Dashboard built around attention
 ```
 TASK: Make the dashboard answer "what needs attention?" first.
