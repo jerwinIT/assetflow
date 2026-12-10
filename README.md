@@ -28,6 +28,19 @@ All data in this repository and in the demo is synthetic (fictional companies, `
 - Vitest (unit and database tests), Playwright (end-to-end tests)
 - GitHub Actions (CI), Vercel (hosting)
 
+## How it works
+
+```mermaid
+flowchart TD
+  B["Browser"] --> E["Next.js entry points<br/>Server Components, Server Actions,<br/>one Route Handler (CSV upload)"]
+  E --> CTX["requireOrgContext()<br/>session → membership"]
+  CTX --> Z["zod parse"] --> CAN["can(ctx, action)"] --> SVC["Services<br/>rules, transactions,<br/>activity log"]
+  SVC --> REPO["Org-scoped repositories"] --> DB[("Supabase PostgreSQL<br/>via Prisma")]
+  SVC -- "assistant: request text only" --> AN["Anthropic API"]
+```
+
+Every request takes the same path: the organization comes from the session (never from the browser), input is validated and permissions are checked on the server, and only the repositories touch the database, adding the organization to every query. The assistant's model never sees workspace data; it proposes one change, and the server resolves it, checks it and waits for the user to confirm. More detail, including the assistant's propose → confirm sequence, in [`docs/architecture.md`](docs/architecture.md); the data model diagram is in [`docs/data-model.md`](docs/data-model.md).
+
 ## Run it locally
 
 ### 1. Prerequisites

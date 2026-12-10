@@ -24,6 +24,100 @@ Source of truth for the schema built in Tasks 1.2 and 1.3. This is a **draft**: 
 | ImportJob | 6. CSV import (preview → confirm) |
 | AssistantProposal | Later: AI assistant (Milestone 4, Gate C): proposal → confirm, request log and usage caps |
 
+## Entity relationships (as built, Task 6.1)
+
+Drawn from `prisma/schema.prisma`; the schema is the source of truth. Better Auth's `session`, `account` and `verification` tables are shown without fields. Every app table has RLS on with no policies (the app connects through Prisma only).
+
+```mermaid
+erDiagram
+  Organization ||--o{ Membership : "has members"
+  user ||--o{ Membership : "belongs to"
+  Organization ||--o{ Asset : owns
+  user |o--o{ Asset : "assignee (same org, checked in service)"
+  user ||--o{ Asset : "created by"
+  Asset ||--o{ AssetActivity : "history (composite FK with organizationId)"
+  user ||--o{ AssetActivity : actor
+  ImportJob |o--o{ AssetActivity : "created by import"
+  AssistantProposal |o--o{ AssetActivity : "confirmed via assistant"
+  Organization ||--o{ ImportJob : has
+  user ||--o{ ImportJob : "previewed / confirmed by"
+  Organization ||--o{ AssistantProposal : has
+  user ||--o{ AssistantProposal : "requested / decided by"
+  Asset |o--o{ AssistantProposal : targets
+  user ||--o{ session : has
+  user ||--o{ account : "has (password hash)"
+
+  Organization {
+    string id PK
+    string name
+  }
+  user {
+    string id PK
+    string name
+    string email UK
+  }
+  Membership {
+    string id PK
+    string userId FK
+    string organizationId FK
+    Role role "ADMIN | MEMBER; unique per user + org"
+  }
+  Asset {
+    string id PK
+    string organizationId FK
+    string name
+    string domain "normalized; unique per org, archived included"
+    AssetCategory category
+    AssetStatus status
+    string assigneeId FK "nullable"
+    string notes
+    datetime archivedAt "null = active"
+    string createdById FK
+    datetime updatedAt "stale check for the assistant"
+  }
+  AssetActivity {
+    string id PK
+    string organizationId FK
+    string assetId FK
+    string actorId FK
+    ActivityAction action "CREATED | UPDATED | ARCHIVED | RESTORED"
+    json changes "snapshot, or field: from → to"
+    string importJobId FK "nullable"
+    string proposalId FK "nullable"
+  }
+  ImportJob {
+    string id PK
+    string organizationId FK
+    ImportStatus status "PREVIEWED | CONFIRMED | FAILED"
+    json preview "valid rows + errors"
+    string createdById FK
+    string confirmedById FK "nullable"
+  }
+  AssistantProposal {
+    string id PK
+    string organizationId FK
+    string createdById FK
+    AssistantProposalStatus status "PENDING … CONFIRMED"
+    string requestText
+    AssistantAction action "nullable"
+    string assetId FK "nullable"
+    json input "validated AssetInput"
+    datetime expiresAt "created + 15 min"
+    string decidedById FK "nullable"
+  }
+  SignInAttempt {
+    string id PK
+    string email "normalized; no FK"
+    datetime createdAt
+  }
+  verification {
+    string id PK
+  }
+```
+
+- **Organization scoping:** every org-owned table carries `organizationId`, added by the repositories from `OrgContext`. The database itself enforces it for `AssetActivity → Asset` (composite FK); the other links are checked in the services (see Key rules).
+- **Not org data:** `user`, `session`, `account`, `verification` (Better Auth) and `SignInAttempt` (checked before anyone is signed in).
+
 ## Draft schema
 
 ```prisma

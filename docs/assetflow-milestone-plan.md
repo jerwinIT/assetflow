@@ -426,11 +426,79 @@ OUT OF SCOPE: load testing, uptime monitoring, custom domain
 
 ---
 
-# After Milestone 5 (outline only; plan in detail when you get there)
+# Milestone 6 — Portfolio (Gate E)
 
-| Milestone | Focus | Exit condition |
-| --- | --- | --- |
-| 6 — Portfolio (Gate E) | README, screenshots, short demo, architecture/data model diagram, honest case study with the disclosure text. | Case study complete. Then, and only then, start LeadPilot. |
+**Outcome:** someone reading the repo or opening the live demo understands in about five minutes what AssetFlow does, how it is built and why: real screenshots, a short demo, diagrams and an honest case study.
+
+**Exit condition (Gate E):** the README shows screenshots, the demo link, the architecture diagram and a link to the case study; `docs/case-study.md` is complete with the disclosure text; every link and image renders on GitHub; the milestone review is written. Then, and only then, start LeadPilot.
+
+**Decisions (approved 2026-12-10):**
+1. **Screenshot data:** local dev with the seed data (Brightline Media: several members, real history), not production, whose workspaces are new and nearly empty.
+2. **Demo:** the owner records a narrated 2–3 minute video on the production demo from a script Claude writes, and uploads it (e.g. unlisted YouTube or a GitHub attachment); Claude adds and checks the link.
+3. **AI-assisted development** is disclosed in the case study in one factual line (built with Claude Code under the owner's rules, plans and reviews; the repo already shows it).
+4. **Sidebar app shell** (parked "review at Gate E polish"): stays parked.
+5. **Case study** lives in the repo as Markdown; a portfolio website is out of scope.
+
+**Out of scope for the milestone:** new features, the sidebar redesign, a portfolio site, a custom domain, analytics, video editing tools.
+
+### Task 6.1 — Architecture and data-model diagrams
+```
+TASK: Add diagrams that explain the system. Mermaid only (GitHub renders it; no tooling).
+
+ACCEPTANCE CRITERIA:
+- Architecture diagram: browser → proxy → Server Action / Route Handler → requireOrgContext → zod → can() → service → org-scoped repository → Prisma → Supabase, with Anthropic beside the assistant, Vercel and CI around it; in README and docs/architecture.md
+- Assistant propose → confirm sequence diagram in docs/architecture.md
+- ER diagram of the app tables (Better Auth tables brief) in docs/data-model.md
+- Every table, relation and step checked against prisma/schema.prisma and the code; diagrams render without errors
+OUT OF SCOPE: diagram tooling or images, code changes
+```
+
+**Status (2026-12-10): done.** Mermaid diagrams: a short request-path flowchart in the README; the full system overview (proxy, entry points, `requireOrgContext` → zod → `can()` → services → org-scoped repositories → Prisma → Supabase, the ModelClient → Anthropic, GitHub/CI/Vercel) and the assistant propose → confirm sequence in `docs/architecture.md`; an ER diagram of the tables as built in `docs/data-model.md`. Checked against `prisma/schema.prisma`, `src/proxy.ts`, `api/imports/route.ts` and the assistant services; all four parsed and rendered with Mermaid 11 (one fix: a `;` in a sequence-diagram note ends the statement). GitHub rendering is checked again in Task 6.5.
+
+### Task 6.2 — Screenshots
+```
+TASK: Capture real screenshots reproducibly and show them in the README.
+
+ACCEPTANCE CRITERIA:
+- A committed script using Playwright's chromium API (no new dependency) against a local dev server with seed data, signing in as the seeded admin
+- 1440×900 PNGs in docs/screenshots/: dashboard, filtered asset list, asset detail with history, edit form, import preview (sample CSV), assistant proposal (stub model), one mobile-width view
+- README gallery; how to retake them documented
+OUT OF SCOPE: UI changes, image editing, production screenshots
+```
+
+### Task 6.3 — Short demo
+```
+TASK: A 2–3 minute narrated walkthrough of the live demo.
+
+ACCEPTANCE CRITERIA:
+- Claude writes the script and shot list (problem → sign up → import → list/detail → assistant → dashboard)
+- Owner records on production (types the password, picks the file) and uploads it
+- Link added to the README and checked
+OUT OF SCOPE: editing software, captions, music
+```
+
+### Task 6.4 — Case study
+```
+TASK: Write docs/case-study.md.
+
+ACCEPTANCE CRITERIA:
+- The disclosure text verbatim; benefits described as intended, never measured
+- Problem and users; scope chosen and left out (Parking Lot as evidence)
+- Architecture and key decisions with trade-offs (central org scoping, all-or-nothing import, assistant without workspace data and with confirmation, daily cost caps)
+- Testing and evidence (unit/db/e2e counts, Gates C and D); known limits; what would come next; one line on AI-assisted development
+- Linked from the README
+OUT OF SCOPE: a portfolio website, blog posts
+```
+
+### Task 6.5 — Gate E review and sign-off
+```
+TASK: Final pass and Gate E sign-off.
+
+ACCEPTANCE CRITERIA:
+- README final order and content; every link and image checked on GitHub after merge
+- Parking Lot reviewed; Milestone 6 review, session log and CLAUDE.md updated
+OUT OF SCOPE: new features, the sidebar redesign
+```
 
 ---
 

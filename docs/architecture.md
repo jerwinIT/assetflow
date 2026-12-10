@@ -2,6 +2,47 @@
 
 Source of truth for Tasks 1.2 and 1.3. The data model is in `docs/data-model.md`; decisions and their reasons are summarized in `CLAUDE.md` → Decisions. Library APIs (Next.js, Prisma, Better Auth) must be checked against the installed versions' official docs before use.
 
+## System overview (Task 6.1)
+
+```mermaid
+flowchart TD
+  B["Browser"]
+
+  subgraph V["Vercel: one Next.js 16 app"]
+    direction TB
+    PX["proxy.ts<br/>session cookie present?<br/>(fast redirect only)"]
+    subgraph E["Entry points (thin)"]
+      RSC["Server Components<br/>pages: reads"]
+      SA["Server Actions<br/>forms, import confirm,<br/>assistant"]
+      RH["Route Handler<br/>POST /api/imports<br/>(CSV upload + preview)"]
+    end
+    CTX["requireOrgContext()<br/>session → membership<br/>→ userId, organizationId, role"]
+    Z["zod parse<br/>(every input)"]
+    CAN["can(ctx, action)<br/>ADMIN / MEMBER"]
+    SVC["Services<br/>business rules, transactions,<br/>activity log"]
+    REPO["Org-scoped repositories<br/>organizationId added to<br/>every query"]
+    PR["Prisma 7<br/>+ pg adapter"]
+    MC["ModelClient<br/>anthropic | stub"]
+  end
+
+  DB[("Supabase PostgreSQL<br/>Data API off, RLS on")]
+  AN["Anthropic API<br/>Claude Haiku 5.5"]
+
+  B --> PX --> E
+  B -- "fetch (CSV file)" --> RH
+  E --> CTX --> Z --> CAN --> SVC --> REPO --> PR --> DB
+  SVC -- "assistant only" --> MC -- "request text only,<br/>no workspace data" --> AN
+
+  GH["GitHub repository"]
+  CI["GitHub Actions<br/>lint, typecheck, Vitest,<br/>Playwright"]
+  GH -- "push / PR" --> CI
+  GH -- "main only:<br/>prisma migrate deploy && next build" --> V
+```
+
+- **One app, one way through it:** every entry point gets an `OrgContext` from the session (never from the client), validates its input with zod and checks `can()`; services check `can()` again and own the rules; only repositories touch Prisma, and they add `organizationId` to every query. The Route Handler uses `getOrgContext()` (401 instead of a redirect) and also checks the request's `Origin`.
+- **The proxy is not the authority.** It only redirects requests without a session cookie; every page, layout and action validates the session against the database.
+- **The model sees only the user's request text.** Names are resolved to records inside the organization by the server, after the model answers (sequence below).
+
 ## Folder structure
 
 ```
@@ -59,6 +100,44 @@ UI (src/app, src/components)
 - **Server Actions (mutations from the UI):** asset create, edit, archive; CSV import confirm; onboarding (create workspace). They live in `src/actions/` rather than `src/server/` because client components import them; they call into `src/server/**` and never touch Prisma. (How `"use server"` files interact with `server-only` is to be verified in the installed Next.js docs.)
 - **Route Handlers:** only where an HTTP endpoint is needed: the CSV upload/preview (`api/imports`) and Better Auth's own handler. Future webhooks would also go here. The AI assistant needs no HTTP endpoint, so it uses Server Actions (below).
 - **AI assistant (Milestone 4, decisions in `CLAUDE.md` → AI assistant):** Server Actions `proposeAction(text)`, `confirmProposalAction(proposalId)` and `cancelProposalAction(proposalId)` → `assistant.service.ts`. Propose: flag check → `can(ctx, "assistant:use")` → zod parse of the text (1–500 chars) → daily caps (insert a `PENDING` proposal) → `ModelClient.propose()` (`src/server/ai/`) → strict zod parse of the model output → resolve asset/person names inside the org → `can()` for the proposed asset action → build `AssetInput` and parse it with `assetInputSchema` → store the proposal (nothing touches Asset or AssetActivity). Confirm: one `runInTransaction` that claims the proposal (conditional update), applies the stale-data rule and calls the asset service's transaction-taking core (e.g. `updateAssetInTx(ctx, tx, …, { proposalId })`); the public service functions wrap those same cores, so forms and assistant share validation and activity writes. The model only ever receives the fixed prompt, the schema and the user's text.
+- **Assistant, propose → confirm (Task 6.1 diagram):**
+
+  ```mermaid
+  sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as /assistant page
+    participant SA as Server Actions
+    participant S as Assistant services
+    participant M as Anthropic (Haiku 5.5)
+    participant DB as PostgreSQL
+
+    U->>UI: types a request ("mark fernhillcafe.example as needs attention")
+    UI->>SA: proposeAction(text)
+    SA->>S: proposeAssistantAction(ctx, text)
+    Note over S: flag on? can(assistant:use)?<br/>zod: 1–500 characters<br/>daily caps (per user, global)
+    S->>DB: insert AssistantProposal (PENDING)
+    S->>M: fixed prompt + output schema + request text<br/>(no ids, no workspace data)
+    M-->>S: JSON: one action
+    Note over S: strict zod parse of the output<br/>resolve asset and person inside the org<br/>can() for the asset action<br/>assetInputSchema + link checks
+    S->>DB: PROPOSED with before / after<br/>(or BLOCKED / ERROR with a plain reason)
+    S-->>UI: proposal card: field, current → proposed, expiry
+    U->>UI: Confirm
+    UI->>SA: confirmProposalAction(id) (only the id comes from the client)
+    SA->>S: confirmAssistantProposal(ctx, id)
+    Note over S: flag, can(assistant:use)<br/>proposal in this org, requester only<br/>can() for the action (role re-read)<br/>stored input re-parsed
+    rect rgba(127, 127, 127, 0.15)
+      Note over S,DB: one transaction
+      S->>DB: claim: PROPOSED → CONFIRMED where not expired (once only)
+      S->>DB: lock the asset row (SELECT … FOR UPDATE)
+      Note over S: stale? (updatedAt, archived state)
+      S->>DB: asset change + AssetActivity (proposalId)
+    end
+    S-->>UI: done, link to the asset
+    Note over S,DB: any failure rolls back, the proposal becomes FAILED<br/>and the user asks again
+  ```
+
+  For create there is no asset to lock: the asset service's domain and assignee checks catch conflicts.
 - **Every entry point** does, in order:
   1. `requireOrgContext()` (session + membership)
   2. zod parse of the input (understandable errors)

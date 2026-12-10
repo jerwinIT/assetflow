@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Milestone 6 plan, Task 6.1)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 6 (Gate E) plan; Task 6.1: architecture and data-model diagrams |
+| What I completed | Milestone 6 plan approved and recorded in the milestone plan (5 tasks, 5 decisions). Mermaid diagrams: request path in `README.md` ("How it works"), system overview and assistant propose → confirm sequence in `docs/architecture.md`, ER diagram in `docs/data-model.md`. |
+| What I tested | Every table, relation and field shown checked against `prisma/schema.prisma`; steps checked against `src/proxy.ts`, `src/app/api/imports/route.ts`, `assistant.service.ts` and `assistant-confirm.service.ts`. All four diagrams parsed and rendered with Mermaid 11 in a scratch page (one `;` fixed). No app code changed, so no lint/typecheck/test run. |
+| What is still broken / uncertain | Rendering on GitHub itself not yet seen (Task 6.5). Noticed: `src/proxy.ts`'s matcher doesn't list `/assistant`, so that page has no fast cookie redirect; the page's own `requireOrgContext()` still redirects, so it isn't a security gap. Not changed (out of scope). |
+| Ideas parked | None new |
+| Next exact task | Task 6.2: screenshots (plan first) |
+
+---
+
 ## 2026-12-09 (Task 5.5)
 
 | Field | Notes |
