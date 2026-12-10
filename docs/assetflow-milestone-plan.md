@@ -517,6 +517,89 @@ OUT OF SCOPE: new features, the sidebar redesign
 
 ---
 
+# Milestone 7 — UI refresh
+
+**Planned 2026-12-10, approved by the owner.** Added after Gate E because the app looked like a generic web form, not a tool people work in all day. It runs before DomainOps; the shell and table patterns built here become DomainOps' starting design.
+
+**Outcome:** AssetFlow looks and works like a focused operations tool: the first screen answers "what needs attention?", and the README screenshots show it.
+
+**Exit condition:** the sidebar shell, the attention-first dashboard and the refreshed asset list and detail page are live; every existing Vitest and Playwright test passes, plus new tests for the new reads; screenshots retaken and docs updated; production checked.
+
+**Decisions (approved 2026-12-10):**
+1. **The visual identity doesn't change.** Colors, fonts and tokens stay as in `docs/design.md`; the refresh is layout and information design. No new colors (ask first, as always).
+2. **No new dependencies.** Icons are inline SVG line icons as `docs/design.md` section 6 specifies (`lucide-react` stays uninstalled); the mobile drawer uses Radix Dialog from the already installed `radix-ui`.
+3. **No changes to permissions or business rules.** New dashboard reads go through the org-scoped repositories with cross-org tests; links the UI hides are still checked on the server.
+4. **References are for patterns, not branding:** Linear (sidebar shell, dense lists, detail page with a properties panel), Vercel's dashboard (polish from spacing and type on a dark palette), Attio (record tables), Cloudflare and Vercel domain lists (compact rows, status dots).
+5. **Working method as before:** one branch and PR per task, a plan before each multi-file task, the full Vitest and Playwright suites run before each PR.
+
+**Time-box:** about 3–4 working sessions. If Task 7.3's detail page runs long, its two-column layout moves to the Parking Lot without blocking the screenshots.
+
+**Out of scope:** a command bar (⌘K), light mode, new colors, a peek panel that opens an asset from the list, new data fields (e.g. renewal dates), permission or business-rule changes.
+
+### Task 7.1 — App shell
+```
+TASK: Replace the top header with the sidebar shell from docs/design.md section 6.
+
+ACCEPTANCE CRITERIA:
+- From 1024px: a left sidebar (--sidebar, right hairline) with the workspace name and role at the top; icon navigation for Dashboard, Assets, Import (only when can(ctx, "asset:import")) and Assistant (only when the flag is on and can(ctx, "assistant:use")); the current page marked in teal/mint (aria-current="page"); the user and Sign out at the bottom
+- Below 1024px: a menu button opens the navigation in a drawer (Radix Dialog): focus trapped, Escape closes it, focus returns to the opener, it closes on navigation
+- Inline SVG icon set in src/components/icons.tsx (stroke currentColor, width 1.8, round caps and joins)
+- The navigation keeps its "Main" accessible name and the skip link stays, so existing e2e specs pass unchanged; a new e2e test opens and closes the drawer at 375px
+- No horizontal page scroll at 375, 768, 1366 and 1440
+OUT OF SCOPE: collapsible desktop sidebar, workspace switcher, user menu
+```
+
+### Task 7.2 — Dashboard built around attention
+```
+TASK: Make the dashboard answer "what needs attention?" first.
+
+ACCEPTANCE CRITERIA:
+- Counts strip: total active assets and one tile per status, each linking to the asset list with that filter
+- "Needs attention": active assets with status NEEDS_ATTENTION, most recently updated first, up to 8, each linking to its detail page, plus "View all" to the filtered list; a calm empty state when there are none
+- "Unassigned": the count of active assets with no assignee, linking to the filtered list
+- "Recent activity": the last 10 activity entries in the workspace (actor, action, asset link, time, "via the assistant" where it applies), formatted with the existing history rules
+- Category breakdown kept in a more compact form
+- New reads go through org-scoped repositories behind can(ctx, "asset:view"); database tests include a cross-organization check; archived assets never appear
+OUT OF SCOPE: "pending too long" (no rule defines it), charts, date ranges, caching
+```
+
+### Task 7.3 — Asset list and detail page
+```
+TASK: Make the list denser and the detail page read like a record.
+
+ACCEPTANCE CRITERIA:
+- List: a compact one-row filter bar (search and selects); it still works as a GET form without JavaScript, and with JavaScript a change applies immediately; Apply stays for the no-JS case
+- List rows: category icon, assignee initials, status dot inside the pill, row hover --raised-2; the name stays the link
+- Detail: two columns from 1024px: history as a timeline with an icon per action (created, edited, archived, restored) on the left; a properties panel (status, category, assignee, domain, created/updated) on the right; Edit / Archive / Restore in the page header; one column below 1024px
+- URL state, sorting, paging and the Active / Archived switch behave as before; existing e2e specs pass (selectors updated only where a label really changed)
+OUT OF SCOPE: peek panel, inline editing, bulk selection
+```
+
+### Task 7.4 — Remaining screens and responsive check
+```
+TASK: Fit every other screen into the new shell.
+
+ACCEPTANCE CRITERIA:
+- Import, Assistant, new/edit forms, and the empty, loading and error states sit correctly in the shell
+- Every app screen checked at 375, 768, 1366 and 1440; no horizontal page scroll; design.md checklist (section 8) met
+- Sign-in, sign-up and onboarding unchanged (no sidebar)
+OUT OF SCOPE: redesigning the auth pages, new copy
+```
+
+### Task 7.5 — Screenshots, docs and review
+```
+TASK: Show the refresh and close the milestone.
+
+ACCEPTANCE CRITERIA:
+- npm run screenshots rerun; README gallery and the case study's screenshots and facts updated; images checked on GitHub after merge
+- Production smoke check after deploy (sign in, dashboard, list, detail, import page, assistant page; no console errors)
+- Parking Lot: command bar added; docs/design.md updated with any new pattern (attention panel, initials, filter bar)
+- Milestone 7 review, session log and CLAUDE.md updated
+OUT OF SCOPE: new features
+```
+
+---
+
 # Templates
 
 **Milestone plan (copy per milestone)**
