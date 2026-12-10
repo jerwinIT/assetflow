@@ -159,20 +159,9 @@ What I don't claim: this was not used by a real agency, so there are no measured
 
 <!-- Written in the owner's voice from the build's real events; the owner edits it before Gate E sign-off. -->
 
-**My job shifted from typing code to deciding and checking.** I built AssetFlow with an AI coding assistant, and it wrote code faster than I could review it. That made my part of the work clearer, not smaller. I had to know what I wanted before asking: written rules, a plan for every change that touched more than one file, and acceptance criteria I could actually check. Where my request was vague, the result could look right and still miss what I meant; where it was specific, it matched. I'd now describe the skill as directing and verifying, and I'd trust neither myself nor the assistant without the tests.
-
-**A library's defaults are part of my attack surface.** Our sign-up and sign-in forms called the auth library from the server, so I assumed its own HTTP endpoints didn't matter. In the reliability review I found they were still open: they skipped my validation (unbounded names, for example), and the library's rate limiter only ran there, not in my code path. I closed them all and wrote my own sign-in throttle. Now, for every dependency I add, I ask what it exposes that I'm not using.
-
-**Mocks prove my code; only the real thing proves the integration.** Every assistant test passed against the stub model. The first real request to the AI provider was rejected because one part of my output schema (a nullable enum) wasn't accepted. One manual run against the real API caught what no amount of mocking would have. The real run also showed my cost estimate was off: far fewer output tokens than I'd assumed. Measuring beat guessing in both directions.
-
-**"Confirm once" is a concurrency problem.** A Confirm button sounds simple until two clicks, two tabs or a replayed request arrive at the same moment. Writing that race as a database test, and making the status change a conditional update that only one request can win, changed how I look at every status field.
-
-**The AI part was mostly not the AI.** The model call is a few lines. The real work was everything around it: the model sees only what the user typed and never our data, its output is validated against a strict schema, references are resolved inside the user's own organization, permissions are checked three times, and a person confirms every change. That's the part I'd reuse in any AI feature.
-
-**"Works on my machine" isn't done.** Following my own README in a fresh clone on another computer found two failures that I'd never hit: a command name that two packages both claimed, and a migration command that failed on a fresh setup. A setup guide only counts once someone has followed it word for word.
-
-**Saying "not now" is a skill.** Without the Parking Lot I would have kept adding things like renewal reminders, invitations or bulk AI actions, and probably still be building. Writing each idea down with why it wasn't MVP let me say no without losing it, and a smaller finished product turned out to be much more convincing than a bigger unfinished one.
-
-**Writing decisions down pays for itself.** Every choice went into a decision record with its reason. Later tasks didn't reopen settled questions, the assistant had the same context I did, and I could write this case study from evidence instead of memory.
-
-**What I'd do differently next time:** run the fresh-clone setup test at the first milestone instead of the fifth, and after any migration that touches the migration tool's own table, create a throwaway migration right away, so a broken workflow shows up the same day instead of being parked.
+- **My job became deciding and checking.** The AI assistant wrote code faster than I could review it, so clear rules, plans and acceptance checks mattered more, not less.
+- **Defaults are attack surface.** The auth library's unused HTTP endpoints were still open and skipped my validation; I closed them and wrote my own sign-in throttle.
+- **Mocks aren't the integration.** Every stubbed test passed, yet the first real AI request failed on one schema detail. One real run caught it.
+- **The AI part was mostly not the AI.** The value is around the model call: no workspace data sent, strict validation, permission checks and a human confirming every change.
+- **Finished means someone else can run it.** Following my README in a fresh clone found two setup failures I'd never hit.
+- **Saying "not now" is a skill.** The Parking Lot kept the scope small, and a small finished product beats a big unfinished one.
