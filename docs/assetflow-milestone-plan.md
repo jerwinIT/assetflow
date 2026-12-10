@@ -430,11 +430,11 @@ OUT OF SCOPE: load testing, uptime monitoring, custom domain
 
 **Outcome:** someone reading the repo or opening the live demo understands in about five minutes what AssetFlow does, how it is built and why: real screenshots, a short demo, diagrams and an honest case study.
 
-**Exit condition (Gate E):** the README shows screenshots, the demo link, the architecture diagram and a link to the case study; `docs/case-study.md` is complete with the disclosure text; every link and image renders on GitHub; the milestone review is written. Then, and only then, start LeadPilot.
+**Exit condition (Gate E):** the README shows screenshots, the live demo URL, the architecture diagram and a link to the case study; `docs/case-study.md` is complete with the disclosure text; every link and image renders on GitHub; the milestone review is written. Then, and only then, start LeadPilot.
 
 **Decisions (approved 2026-12-10):**
 1. **Screenshot data:** local dev with the seed data (Brightline Media: several members, real history), not production, whose workspaces are new and nearly empty.
-2. **Demo:** the owner records a narrated 2–3 minute video on the production demo from a script Claude writes, and uploads it (e.g. unlisted YouTube or a GitHub attachment); Claude adds and checks the link.
+2. **Demo:** ~~the owner records a narrated 2–3 minute video~~ **changed 2026-12-10 (Task 6.3): no recorded video.** The owner demos AssetFlow live on request (to an employer or anyone interested), on the public demo or locally with the seed data. The playbook's "short demo" is met by the public demo URL in the README plus these live walkthroughs. The owner's preparation (talk track, commands, sample files, Q&A, troubleshooting) is a private kit kept out of the repository.
 3. **AI-assisted development** is disclosed in the case study in one factual line (built with Claude Code under the owner's rules, plans and reviews; the repo already shows it).
 4. **Sidebar app shell** (parked "review at Gate E polish"): stays parked.
 5. **Case study** lives in the repo as Markdown; a portfolio website is out of scope.
@@ -479,6 +479,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: editing software, captions, music
 ```
 
+**Status (2026-12-10): changed, done.** A script and shot list were written, then a silent Playwright recording for a voice-over was considered; the owner chose instead to give the demo **live on request** and not publish a video. Claude prepared a private live-demo kit (talk track, setup and commands, seeded accounts and assistant phrases, sample CSVs including one for the seeded workspace checked locally at 7 rows / 4 ready / 3 with problems, Q&A prep, troubleshooting), kept in a folder excluded through `.git/info/exclude`, so it is never committed. No README video link; no app or script changes.
+
 ### Task 6.4 — Case study
 ```
 TASK: Write docs/case-study.md.
@@ -491,6 +493,8 @@ ACCEPTANCE CRITERIA:
 - Linked from the README
 OUT OF SCOPE: a portfolio website, blog posts
 ```
+
+**Status (2026-12-10): done (the owner reviews section 10).** `docs/case-study.md`: disclosure verbatim; problem and users; approach (scope freeze, Parking Lot, gates, decision record, one line on building with Claude Code); scope in and out; solution with four screenshots; the request-path diagram; five decisions with trade-offs (central org scoping, thin entry points and one service layer, transactions and concurrency, the assistant's risk-led design, bounded abuse and cost on the public demo); evidence (327 Vitest tests in 36 files passing on 2026-12-10, 30 Playwright tests in 9 files listed, Gates C and D); results without claimed business outcomes; limits and next steps; "What I learned" drafted from real events for the owner to rewrite. Linked from the README (under the live demo and in Project docs); every relative link checked.
 
 ### Task 6.5 — Gate E review and sign-off
 ```
