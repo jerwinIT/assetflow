@@ -157,8 +157,6 @@ What I don't claim: this was not used by a real agency, so there are no measured
 
 ## 10. What I learned
 
-<!-- Written in the owner's voice from the build's real events; the owner edits it before Gate E sign-off. -->
-
 - **My job became deciding and checking.** The AI assistant wrote code faster than I could review it, so clear rules, plans and acceptance checks mattered more, not less.
 - **Defaults are attack surface.** The auth library's unused HTTP endpoints were still open and skipped my validation; I closed them and wrote my own sign-in throttle.
 - **Mocks aren't the integration.** Every stubbed test passed, yet the first real AI request failed on one schema detail. One real run caught it.
