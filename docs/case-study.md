@@ -157,10 +157,11 @@ What I don't claim: this was not used by a real agency, so there are no measured
 
 ## 10. What I learned
 
-> *Draft based on what happened during the build; rewrite in your own words before sharing.*
+<!-- Written in the owner's voice from the build's real events; the owner edits it before Gate E sign-off. -->
 
-- **Test against the real dependency at least once.** The stubbed tests passed, but the first run against the real AI API rejected one part of the output schema (an enum combined with a nullable type). A single manual run caught what no amount of mocking could.
-- **Concurrency deserves explicit design.** "Confirm once" sounds trivial until two clicks arrive at the same moment. Writing the race as a database test changed how I think about every "status" field.
-- **Most of the AI work wasn't the AI.** The model call is a few lines; the value is in what surrounds it: what data it sees, how its output is validated, how permissions apply, and how a human stays in control.
-- **Scope discipline is a feature.** The Parking Lot made it easy to say "not now" without losing ideas, and a smaller finished product turned out to be far more convincing than a larger unfinished one.
-- **Recorded decisions save time.** Writing down why each choice was made meant later tasks didn't re-argue them, and this case study could be written from evidence rather than memory.
+- **My job became deciding and checking.** The AI assistant wrote code faster than I could review it, so clear rules, plans and acceptance checks mattered more, not less.
+- **Defaults are attack surface.** The auth library's unused HTTP endpoints were still open and skipped my validation; I closed them and wrote my own sign-in throttle.
+- **Mocks aren't the integration.** Every stubbed test passed, yet the first real AI request failed on one schema detail. One real run caught it.
+- **The AI part was mostly not the AI.** The value is around the model call: no workspace data sent, strict validation, permission checks and a human confirming every change.
+- **Finished means someone else can run it.** Following my README in a fresh clone found two setup failures I'd never hit.
+- **Saying "not now" is a skill.** The Parking Lot kept the scope small, and a small finished product beats a big unfinished one.
