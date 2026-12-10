@@ -466,6 +466,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: UI changes, image editing, production screenshots
 ```
 
+**Status (2026-12-10): done.** `scripts/screenshots.ts` (`npm run screenshots`, Node's built-in TypeScript, `chromium` from `@playwright/test`; localhost only) signs in as the seeded admin on the `dev-assistant-stub` server and writes 7 PNGs (536 KB) to `docs/screenshots/`: dashboard, asset list filtered to websites, asset detail with history (full page), edit form, sample CSV import preview (12 / 9 / 3), assistant proposal (stub phrase, Status Needs attention → Active), dashboard at 390 px. README: Screenshots gallery near the top and "Retake the screenshots" under Tests. Each image reviewed; lint and typecheck pass; no server errors during the run.
+
 ### Task 6.3 — Short demo
 ```
 TASK: A 2–3 minute narrated walkthrough of the live demo.
