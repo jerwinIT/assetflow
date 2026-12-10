@@ -4,6 +4,32 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Task 6.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 6, Task 6.4: case study |
+| What I completed | `docs/case-study.md` (about 2,000 words) and README links. Also, for the owner's own study, an engineering study guide kept in the private demo kit (not in the repository). |
+| What I tested | `npx vitest run`: 327 passed (36 files); `npx playwright test --list`: 30 tests in 9 files (not run this session; no app code changed). Every relative link in the case study resolves; every file and function cited in the study guide exists. |
+| What is still broken / uncertain | Section 10 ("What I learned") is a draft for the owner to rewrite in their own voice. GitHub rendering of the case study is checked in Task 6.5. |
+| Ideas parked | None new |
+| Next exact task | Task 6.5: Gate E review and sign-off (after the owner reviews the case study) |
+
+---
+
+## 2026-12-10 (Task 6.3)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 6, Task 6.3: short demo (changed) |
+| What I completed | Wrote a demo script and shot list; discussed a silent Playwright recording for a voice-over; the owner chose to demo live on request instead of publishing a video. Built a private live-demo kit (talk track, setup and commands, seeded accounts, assistant phrases, sample CSVs, Q&A prep, troubleshooting) in a folder excluded via `.git/info/exclude`, so it is never committed. Recorded the change in the milestone plan (decision 2, Gate E exit condition, Task 6.3 status) and CLAUDE.md. |
+| What I tested | The kit's CSV for the seeded workspace, previewed locally as the seeded admin: 7 rows, 4 ready, 3 with the intended reasons (domain taken, domain of an archived asset, assignee from another workspace). `git status` shows the kit as ignored. Production assistant phrases other than the one used in Task 5.5 are not yet tried against the real model (owner to rehearse). No app code changed. |
+| What is still broken / uncertain | Nothing new. |
+| Ideas parked | None new |
+| Next exact task | Task 6.4: case study (`docs/case-study.md`), plan first |
+
+---
+
 ## 2026-12-10 (Task 6.2)
 
 | Field | Notes |

@@ -8,6 +8,8 @@ All data in this repository and in the demo is synthetic (fictional companies, `
 
 **Live demo:** https://assetflow-alpha-inky.vercel.app — sign up with any email, create a workspace, then import the sample CSV from the Import page. It is a public demo: don't enter real data.
 
+**Case study:** [docs/case-study.md](docs/case-study.md): the problem, scope, key decisions and trade-offs, testing and known limits.
+
 ## Screenshots
 
 All data shown is synthetic seed data (the fictional agency Brightline Media).
@@ -212,6 +214,7 @@ It leaves one previewed import and one unconfirmed assistant proposal in the dev
 
 ## Project docs
 
+- [`docs/case-study.md`](docs/case-study.md): the case study (problem, decisions, evidence, limits)
 - [`docs/architecture.md`](docs/architecture.md): folder structure, layers, organization scoping
 - [`docs/data-model.md`](docs/data-model.md): Prisma schema and data rules
 - [`docs/design.md`](docs/design.md): design tokens and UI rules
