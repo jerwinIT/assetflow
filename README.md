@@ -8,6 +8,21 @@ All data in this repository and in the demo is synthetic (fictional companies, `
 
 **Live demo:** https://assetflow-alpha-inky.vercel.app — sign up with any email, create a workspace, then import the sample CSV from the Import page. It is a public demo: don't enter real data.
 
+## Screenshots
+
+All data shown is synthetic seed data (the fictional agency Brightline Media).
+
+![Dashboard: total active assets and counts by status and category](docs/screenshots/01-dashboard.png)
+
+| | |
+| --- | --- |
+| ![Asset list filtered to websites](docs/screenshots/02-asset-list.png) | ![Asset detail with its activity history](docs/screenshots/03-asset-detail.png) |
+| Asset list with search, filters and sort | Asset detail and its activity history |
+| ![Edit asset form](docs/screenshots/04-edit-asset.png) | ![CSV import preview with valid and invalid rows](docs/screenshots/05-import-preview.png) |
+| Edit form | CSV import preview: nothing is saved until you confirm |
+| ![Assistant proposal showing current and proposed values](docs/screenshots/06-assistant-proposal.png) | ![Dashboard on a phone-sized screen](docs/screenshots/07-mobile-dashboard.png) |
+| Assistant proposal: current → proposed, then Confirm or Cancel | Dashboard at phone width |
+
 ## Features
 
 - Email/password sign-up and sign-in, one workspace (organization) per user; nothing is ever visible to another organization.
@@ -168,6 +183,24 @@ Playwright reseeds the test database, builds the app and serves it on port 3100 
 Also available: `npm run lint`, `npm run typecheck`, `npm run build`.
 
 CI (GitHub Actions) runs lint, typecheck, `npm test` and the e2e suite on every pull request and push to `main`, using the repository secrets `TEST_DATABASE_URL` and `TEST_DIRECT_URL` for the test database.
+
+### Retake the screenshots
+
+`scripts/screenshots.ts` signs in as the seeded admin on a local dev server and saves the images above to `docs/screenshots/`. It refuses any address other than localhost. Seed the dev database, start the app with the stub assistant on port 3001, then run the script in a second terminal:
+
+```powershell
+npm run db:seed
+```
+
+```powershell
+npx dotenv-cli --no-expand -v ASSISTANT_ENABLED=true -v ASSISTANT_MODEL_PROVIDER=stub -v BETTER_AUTH_URL=http://localhost:3001 -- next dev -p 3001
+```
+
+```powershell
+npm run screenshots
+```
+
+It leaves one previewed import and one unconfirmed assistant proposal in the dev database (no asset changes); the next `npm run db:seed` removes them.
 
 ## Deployment
 

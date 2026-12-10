@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Task 6.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 6, Task 6.2: screenshots |
+| What I completed | `scripts/screenshots.ts` + `npm run screenshots` (no new dependency; refuses non-localhost; imports the seed admin and password from `prisma/seed-data.ts`; hides the Next.js dev indicator). 7 PNGs in `docs/screenshots/`. README Screenshots gallery and "Retake the screenshots" steps. |
+| What I tested | `npm run db:seed` on dev, `dev-assistant-stub` on :3001, `npm run screenshots` → 7 files; looked at every image (the detail shot was cut off above the history, so it is now full page); `npm run lint` and `npm run typecheck` pass; no server errors in the dev log. No Vitest/Playwright run: no app code changed. |
+| What is still broken / uncertain | The first run timed out while `next dev` compiled routes; the script now allows 120 s per step. The gallery's rendering on GitHub is checked in Task 6.5. The dev database keeps one previewed import and one unconfirmed proposal until the next seed. |
+| Ideas parked | None new |
+| Next exact task | Task 6.3: demo script and shot list for the owner's recording |
+
+---
+
 ## 2026-12-10 (Milestone 6 plan, Task 6.1)
 
 | Field | Notes |
