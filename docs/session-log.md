@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-10 (Task 7.2)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7, Task 7.2: dashboard built around attention |
+| What I completed | `getDashboardOverview` with new org-scoped reads (`listNeedsAttention`, `countUnassigned`, `listRecent`) and the pure `toRecentActivity`; dashboard rebuilt: counts strip with linked status tiles, Needs attention, Unassigned, Recent activity, compact categories. |
+| What I tested | `npm run lint`, `npm run typecheck`; `npm test` 337 passed; `npm run test:e2e` 33 passed. Browser check at 375, 768, 1366, 1440 on the owner's running dev server (seed data): no horizontal scroll, no console errors. |
+| What is still broken / uncertain | Recent activity has no covering index (fine at this size; a migration is blocked by F4). |
+| Ideas parked | None new |
+| Next exact task | Task 7.3: asset list and detail page (plan first) |
+
+---
+
 ## 2026-12-10 (Task 7.1)
 
 | Field | Notes |

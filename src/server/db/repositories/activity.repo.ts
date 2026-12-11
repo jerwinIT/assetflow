@@ -52,5 +52,19 @@ export function activityRepo(ctx: OrgContext, client: DbClient = db) {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: { actor: { select: { id: true, name: true } } },
       }),
+
+    // Dashboard (Task 7.2): the workspace's latest changes across all assets, newest first, with
+    // the actor and the asset's current name. No index covers this order across assets; at
+    // workspace sizes the organization filter keeps it small (an index would need a migration).
+    listRecent: (take: number) =>
+      client.assetActivity.findMany({
+        where: scope,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take,
+        include: {
+          actor: { select: { id: true, name: true } },
+          asset: { select: { id: true, name: true } },
+        },
+      }),
   };
 }
