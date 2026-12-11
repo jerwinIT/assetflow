@@ -36,11 +36,13 @@ export function StatusPill({
   return (
     <Badge
       className={cn(
-        "h-auto rounded-full px-[0.55rem] py-[0.1rem] text-xs font-medium",
+        "h-auto gap-1.5 rounded-full px-[0.55rem] py-[0.1rem] text-xs font-medium",
         pill.className,
         className,
       )}
     >
+      {/* Status dot in the pill's own color (Task 7.3); decorative, the label is the signal. */}
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
       {pill.label}
     </Badge>
   );

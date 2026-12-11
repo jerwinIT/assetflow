@@ -73,3 +73,26 @@ test("a malformed shared link still opens the list", async ({ page }) => {
   await page.goto("/assets?q=missing");
   await expect(page.getByTestId("assets-no-results")).toBeVisible();
 });
+
+test("a filter applies as soon as it changes, and the bar still works as a plain GET form", async ({ page }) => {
+  test.slow();
+  const unique = await signUpWithWorkspace(page, "filterbar");
+  await createAsset(page, "Delta site", `delta-${unique}.example`, "Website");
+  await createAsset(page, "Echo domain", `echo-${unique}.example`, "Domain", "Needs attention");
+
+  // Picking a status navigates without pressing Apply
+  await page.goto("/assets");
+  await expect(rowNames(page)).toHaveCount(2);
+  await choose(page, "Status", "Needs attention");
+  await expect(page).toHaveURL(/\/assets\?status=NEEDS_ATTENTION$/);
+  await expect(rowNames(page)).toHaveText(["Echo domain"]);
+
+  // The no-JavaScript path: a native submit skips the client handler and sends the form as GET
+  // (raw field names, empty fields included), which the list still reads. Pages stream behind
+  // <Suspense>, which itself needs JavaScript to show, so this is checked with JavaScript on.
+  await page.goto("/assets");
+  await field(page, "Search").fill(`delta-${unique}`);
+  await page.getByRole("search", { name: "Filter assets" }).evaluate((form) => (form as HTMLFormElement).submit());
+  await expect(page).toHaveURL(/\/assets\?q=delta-[^&]+&status=&category=&assignee=&dir=desc$/);
+  await expect(rowNames(page)).toHaveText(["Delta site"]);
+});

@@ -579,6 +579,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: peek panel, inline editing, bulk selection
 ```
 
+**Status (2026-12-12): done.** List: the filter bar is one compact row from 1024px (search and three selects, labels for screen readers only, so the e2e selectors are unchanged); a select applies as soon as it changes, search on Enter, and Apply stays for the GET form. Rows show a category icon, assignee initials and an ellipsis for long names and domains (the denser row overflowed its container by 9px at 1440 before that); row hover was already `--raised-2`. `StatusPill` has a dot in its own color everywhere. Detail: two columns from 1024px (notes and the activity timeline with an icon per action on the left, a Properties panel on the right), one column below with Properties first; Edit / Archive / Restore stay in the header. URL state, sorting, paging and the Active / Archived switch are unchanged. **Finding (parked):** with JavaScript off the list never appears, because the page streams behind `<Suspense>`; the new e2e test therefore checks the GET form with a native `form.submit()`. Checked in the browser at 375, 768, 1366 and 1440 with the seed data: no horizontal page scroll, no console errors. Lint and typecheck pass; `npm test` 342 passed (38 files; 5 new unit tests for initials); `npm run test:e2e` 34 passed (new: a select applies without Apply, and the native GET submit filters the list); no existing selector changed.
+
 ### Task 7.4 — Remaining screens and responsive check
 ```
 TASK: Fit every other screen into the new shell.
