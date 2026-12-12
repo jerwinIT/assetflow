@@ -8,10 +8,12 @@ type FormFieldProps = Omit<React.ComponentProps<typeof Input>, "id" | "name"> & 
   label: string;
   error?: string;
   hint?: string;
+  /** Keep the label for assistive tech only (compact toolbars, e.g. the asset filter bar). */
+  hideLabel?: boolean;
 };
 
 // Label + input + inline error, wired with aria-invalid / aria-describedby (docs/design.md §4).
-export function FormField({ name, label, error, hint, className, ...props }: FormFieldProps) {
+export function FormField({ name, label, error, hint, hideLabel = false, className, ...props }: FormFieldProps) {
   // Unique per rendered field (Task 3.5): Next keeps an earlier route's form in the DOM (hidden)
   // after client-side navigation, so a fixed `field-${name}` id could point a label at that form.
   const id = `field-${name}-${useId()}`;
@@ -21,7 +23,7 @@ export function FormField({ name, label, error, hint, className, ...props }: For
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-medium"}>
         {label}
       </label>
       <Input

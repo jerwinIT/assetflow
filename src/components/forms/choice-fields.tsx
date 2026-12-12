@@ -13,10 +13,11 @@ type FieldFrameProps = {
   label: string;
   error?: string;
   hint?: string;
+  hideLabel?: boolean;
   children: (ids: { id: string; describedBy?: string }) => ReactNode;
 };
 
-function FieldFrame({ name, label, error, hint, children }: FieldFrameProps) {
+function FieldFrame({ name, label, error, hint, hideLabel = false, children }: FieldFrameProps) {
   // Unique per rendered field (Task 3.5); see FormField.
   const id = `field-${name}-${useId()}`;
   const errorId = `${id}-error`;
@@ -25,7 +26,7 @@ function FieldFrame({ name, label, error, hint, children }: FieldFrameProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-medium"}>
         {label}
       </label>
       {children({ id, describedBy: describedBy || undefined })}
@@ -59,6 +60,12 @@ type SelectFieldProps = {
   error?: string;
   hint?: string;
   disabled?: boolean;
+  /** Keep the label for assistive tech only (compact toolbars, e.g. the asset filter bar). */
+  hideLabel?: boolean;
+  /** Extra classes for the trigger (e.g. a compact height). */
+  triggerClassName?: string;
+  /** Called after the user picks a value ("" for the empty option). */
+  onValueChange?: (value: string) => void;
 };
 
 // shadcn Select (Radix). The value is posted through a plain hidden input, so the Server Action
@@ -73,20 +80,27 @@ export function SelectField({
   error,
   hint,
   disabled,
+  hideLabel,
+  triggerClassName,
+  onValueChange,
 }: SelectFieldProps) {
   const [value, setValue] = useState(defaultValue);
   const selected = value === "" ? (emptyOption !== undefined ? EMPTY : "") : value;
 
   return (
-    <FieldFrame name={name} label={label} error={error} hint={hint}>
+    <FieldFrame name={name} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       {({ id, describedBy }) => (
         <>
           <Select
             value={selected}
-            onValueChange={(next) => setValue(next === EMPTY ? "" : next)}
+            onValueChange={(next) => {
+              const posted = next === EMPTY ? "" : next;
+              setValue(posted);
+              onValueChange?.(posted);
+            }}
             disabled={disabled}
           >
-            <SelectTrigger id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
+            <SelectTrigger id={id} className={triggerClassName} aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>
