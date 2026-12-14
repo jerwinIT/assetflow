@@ -14,12 +14,12 @@ All data in this repository and in the demo is synthetic (fictional companies, `
 
 All data shown is synthetic seed data (the fictional agency Brightline Media).
 
-![Dashboard: total active assets and counts by status and category](docs/screenshots/01-dashboard.png)
+![Dashboard: what needs attention, counts by status, unassigned assets and recent activity](docs/screenshots/01-dashboard.png)
 
 | | |
 | --- | --- |
 | ![Asset list filtered to websites](docs/screenshots/02-asset-list.png) | ![Asset detail with its activity history](docs/screenshots/03-asset-detail.png) |
-| Asset list with search, filters and sort | Asset detail and its activity history |
+| Asset list with search, filters and sort | Asset detail: properties and activity timeline |
 | ![Edit asset form](docs/screenshots/04-edit-asset.png) | ![CSV import preview with valid and invalid rows](docs/screenshots/05-import-preview.png) |
 | Edit form | CSV import preview: nothing is saved until you confirm |
 | ![Assistant proposal showing current and proposed values](docs/screenshots/06-assistant-proposal.png) | ![Dashboard on a phone-sized screen](docs/screenshots/07-mobile-dashboard.png) |
@@ -32,7 +32,7 @@ All data shown is synthetic seed data (the fictional agency Brightline Media).
 - Assets: create, view, edit, archive and restore (name, domain, category, status, assignee, notes). Domains are normalized and unique per workspace.
 - Asset list with search, filters (status, category, assignee), sort, pagination and an Active / Archived switch.
 - Asset detail page with the full activity history (who changed what, and when).
-- Dashboard: total active assets, by status and by category.
+- Dashboard built around what needs attention: assets marked Needs attention, the unassigned count and recent activity, plus counts by status and category, each linking to the filtered list.
 - CSV import: upload, preview with per-row validation errors, then an explicit confirmation that imports all valid rows or none.
 - AI assistant (Claude Haiku): turns a plain-English request ("mark brightline.example as needs attention") into **one** proposed change, which the user reviews and confirms. The model never sees workspace data; the server resolves names, checks permissions and validates the change again before saving. Daily caps limit cost.
 

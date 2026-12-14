@@ -606,6 +606,16 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: new features
 ```
 
+**Status (2026-12-14): docs done; the GitHub image check and the production smoke check follow the merge.** `npm run db:seed` then `npm run screenshots` against `dev-assistant-stub` (script unchanged): all 7 images retaken and checked (sidebar shell, attention-first dashboard, denser list, record-style detail, edit form in the page area, import preview, assistant proposal, phone dashboard). README: new images, the dashboard caption and feature line, and the detail caption. Case study: new images and captions, test figures (342 Vitest in 38 files, 35 Playwright in 10 files, 2026-12-14), one line on the Milestone 7 refresh in Results, next step 5 is now the command bar (the sidebar is done), and the assistant example now names the asset the screenshot shows. Parking Lot: the command bar and no-JavaScript rows reviewed, both kept parked. `docs/design.md`: sidebar order, the shared page area, counts strip, attention panel, filter bar, initials and category icons, timeline icons, and the status pill's dot.
+
+### Milestone 7 review (2026-12-14)
+
+- [x] **Demonstrated the outcome:** the first screen answers "what needs attention?" (Needs attention, Unassigned, recent activity, linked counts); the app has a sidebar shell, a denser list and a record-style detail page, and every other screen sits in the same page area. The README and case study show the new screens.
+- [x] **Every acceptance criterion honestly checked** per task (7.1 to 7.4: browser checks at 375, 768, 1366 and 1440, full Vitest and Playwright suites before each PR). No permission or business-rule changes; no new dependencies or colors. The new dashboard reads have cross-organization database tests.
+- [x] **New ideas moved to the Parking Lot:** "Show app pages without JavaScript" (found in Task 7.3). Command bar and no-JavaScript rows reviewed and kept parked.
+- [ ] **Production checked** after the Task 7.5 merge (sign in, dashboard, list, detail, import page, assistant page; no console errors), and the README images checked on GitHub. Recorded when done.
+- **Proceed:** after the production check, Milestone 7 is closed and the next project is DomainOps (its own repository). Known maintenance carried forward: F4 before any new migration, F1 recheck on the next Prisma 7.x patch.
+
 ---
 
 # Templates
