@@ -291,8 +291,8 @@ function ProblemTable({ rows, testId }: { rows: ImportInvalidRow[]; testId: stri
           {rows.map((row) => (
             <TableRow key={row.rowNumber} className="border-border hover:bg-raised-2 [&>td]:align-top">
               <TableCell className="font-mono text-muted-foreground tabular-nums">{row.rowNumber}</TableCell>
-              <TableCell className="font-medium">{row.name ?? "—"}</TableCell>
-              <TableCell className="whitespace-normal">
+              <TableCell className="min-w-32 font-medium whitespace-normal">{row.name ?? "—"}</TableCell>
+              <TableCell className="min-w-48 whitespace-normal">
                 <ul className="flex flex-col gap-1 text-error-text">
                   {row.reasons.map((reason) => (
                     <li key={reason}>{reason}</li>

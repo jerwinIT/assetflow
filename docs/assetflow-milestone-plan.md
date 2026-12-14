@@ -592,6 +592,8 @@ ACCEPTANCE CRITERIA:
 OUT OF SCOPE: redesigning the auth pages, new copy
 ```
 
+**Status (2026-12-14): done.** Every (app) page now uses one page area (`max-w-6xl`, centered), so titles line up from screen to screen. The new and edit asset forms and the assistant keep their narrower `max-w-4xl` content, now aligned left inside that area (before, a narrower centered page put their titles about 128px right of the others at 1440). The asset not-found page had no page area (no padding, no skip-link target) and now has one; the (app) error boundary uses `ErrorState inShell`, aligned like a page title, while the auth and onboarding errors stay centered. In the import problem table, names wrap at phone width instead of squeezing the Problems column. Auth pages untouched. Checked in the browser at 375, 768, 1366 and 1440 (dashboard, list, detail, new, edit, not found, import with a previewed file, assistant with a proposal, and the error state forced briefly): no horizontal page scroll, no console errors; design.md section 8 met (no new colors, tokens only). Lint and typecheck pass; `npm test` 342 passed; `npm run test:e2e` 35 passed (new in `shell.spec.ts`: no sideways scroll at 375 on new, edit, import, assistant and not found, and titles line up with the dashboard's at 1440 within 10px, the shift a vertical scrollbar causes).
+
 ### Task 7.5 — Screenshots, docs and review
 ```
 TASK: Show the refresh and close the milestone.

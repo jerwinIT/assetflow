@@ -12,18 +12,21 @@ export const metadata: Metadata = { title: "Assistant · AssetFlow" };
 // the Server Actions check the flag, the role and the organization again (the server is the authority).
 export default function AssistantPage() {
   return (
-    <main id="main" className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-10 sm:px-8">
-      <header className="flex flex-col gap-2">
-        <p className="kicker">Workspace</p>
-        <h1 className="page-title">Assistant</h1>
-        <p className="text-muted-foreground">
-          Describe a change in plain words. The assistant proposes it, shows exactly what would change, and saves
-          nothing until you confirm.
-        </p>
-      </header>
-      <Suspense fallback={<div className="h-48 rounded-xl bg-raised" aria-hidden="true" />}>
-        <AssistantGate />
-      </Suspense>
+    <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-8">
+      {/* Same page width as the other screens, so titles line up; the content stays narrow, aligned left. */}
+      <div className="flex w-full max-w-4xl flex-col gap-8">
+        <header className="flex flex-col gap-2">
+          <p className="kicker">Workspace</p>
+          <h1 className="page-title">Assistant</h1>
+          <p className="text-muted-foreground">
+            Describe a change in plain words. The assistant proposes it, shows exactly what would change, and saves
+            nothing until you confirm.
+          </p>
+        </header>
+        <Suspense fallback={<div className="h-48 rounded-xl bg-raised" aria-hidden="true" />}>
+          <AssistantGate />
+        </Suspense>
+      </div>
     </main>
   );
 }
