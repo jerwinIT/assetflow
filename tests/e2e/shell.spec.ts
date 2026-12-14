@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signUpWithWorkspace } from "./helpers";
+import { choose, field, signUpWithWorkspace } from "./helpers";
 
 // Task 7.1: the app shell against the TEST database. Desktop shows the sidebar with the current
 // page marked; below 1024px a menu button opens the same navigation in a drawer. A member not
@@ -49,4 +49,45 @@ test("below 1024px the navigation opens in a drawer", async ({ page }) => {
   // No horizontal page scroll at phone width.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+// Task 7.4: the remaining screens fit the shell. At phone width none scrolls sideways, and on
+// desktop every page title starts at the same place (forms and the assistant are narrower, aligned left).
+test("the remaining screens fit the shell at 375 and line up on desktop", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const unique = await signUpWithWorkspace(page, "shell-screens");
+
+  // Create one asset so its edit page can be checked too.
+  await page.goto("/assets/new");
+  await field(page, "Name").fill("Shell check site");
+  await field(page, "Domain").fill(`shell-${unique}.example`);
+  await choose(page, "Category", "Website");
+  await page.getByRole("button", { name: "Create asset" }).click();
+  await expect(page).toHaveURL(/\/assets\/[^/?]+\?saved=created$/);
+  const assetPath = new URL(page.url()).pathname;
+
+  const screens = ["/assets/new", `${assetPath}/edit`, "/import", "/assistant", "/assets/does-not-exist"];
+  for (const path of screens) {
+    await page.goto(path);
+    await expect(page.locator("main h1")).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow, `${path} scrolls sideways at 375`).toBe(false);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const titleLeft = async (path: string) => {
+    await page.goto(path);
+    const box = await page.locator("main h1").boundingBox();
+    expect(box, `${path} has a title`).not.toBeNull();
+    return Math.round(box!.x);
+  };
+  // A page tall enough to scroll gets a vertical scrollbar, which shifts the centered page area by
+  // half its width; allow that, but not the 128px a centered narrower page used to be off by.
+  const reference = await titleLeft("/dashboard");
+  const pages = ["/assets", "/assets/new", `${assetPath}/edit`, "/import", "/assistant", "/assets/does-not-exist"];
+  for (const path of pages) {
+    const offset = Math.abs((await titleLeft(path)) - reference);
+    expect(offset, `${path} title lines up with the dashboard's`).toBeLessThanOrEqual(10);
+  }
 });

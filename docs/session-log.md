@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-14 (Task 7.4)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7, Task 7.4: remaining screens and responsive check |
+| What I completed | One page area for every (app) screen: forms and the assistant align left inside it; asset not-found and the in-shell error state get the page area; import problem names wrap. No new copy, colors or dependencies. |
+| What I tested | `npm run lint`, `npm run typecheck`; `npm test` 342 passed; `npm run test:e2e` 35 passed (new shell layout test). Browser check at 375, 768, 1366, 1440 with the seed data on `dev-assistant-stub`, including import preview, an assistant proposal (not confirmed) and a briefly forced error state. |
+| What is still broken / uncertain | Pages that scroll vertically shift about 7px at desktop widths because of the scrollbar (not changed). |
+| Ideas parked | None new |
+| Next exact task | Task 7.5: screenshots, docs and review |
+
+---
+
 ## 2026-12-10 (Task 7.2)
 
 | Field | Notes |
