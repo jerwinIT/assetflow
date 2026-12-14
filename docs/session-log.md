@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-14 (Next project: LeadPilot)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | After Milestone 7: choose the next project |
+| What I completed | Changed the next project from DomainOps to LeadPilot (playbook order); DomainOps comes after it. Set up the LeadPilot repository (`C:\dev\leadpilot`) with `CLAUDE.md`, playbook, Parking Lot, session log and milestone plan. Recorded the change in `CLAUDE.md` and the Milestone 7 review. |
+| What I tested | Nothing: documents only. |
+| What is still broken / uncertain | Nothing new in AssetFlow. Known maintenance: F4 before any new migration, F1 recheck on the next Prisma 7.x patch. |
+| Ideas parked | None new |
+| Next exact task | LeadPilot Task 1.1 (in the LeadPilot repository) |
+
+---
+
 ## 2026-12-14 (Milestone 7 sign-off)
 
 | Field | Notes |
