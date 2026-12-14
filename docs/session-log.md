@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-14 (Task 7.5)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7, Task 7.5: screenshots, docs and review |
+| What I completed | Reseeded dev and retook all 7 screenshots (script unchanged); README and case study images, captions and facts updated; Parking Lot rows reviewed (kept parked); new patterns in `docs/design.md`; Milestone 7 review written. |
+| What I tested | Each screenshot checked by eye. No code changed, so no test run for this task (the suites ran for 7.4 on 2026-12-14: 342 and 35 passed). |
+| What is still broken / uncertain | Not done yet: README images on GitHub and the production smoke check, both after merge and deploy. |
+| Ideas parked | None new |
+| Next exact task | Merge, then check the images on GitHub and run the production smoke check; then DomainOps |
+
+---
+
 ## 2026-12-14 (Task 7.4)
 
 | Field | Notes |

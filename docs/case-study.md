@@ -51,7 +51,7 @@ The work ran from 2026-12-03 to 2026-12-10 in 30 merged pull requests, each with
 
 ## 4. The solution
 
-![Dashboard: total active assets and counts by status and category](screenshots/01-dashboard.png)
+![Dashboard: what needs attention, counts by status, unassigned assets and recent activity](screenshots/01-dashboard.png)
 
 - **Assets with clear rules.** Domains are normalized (`https://www.Example.com/` and `example.com` are the same) and unique within a workspace, archived assets included, so a retired domain can't be silently re-added. Status (Active, Pending, Needs attention, Inactive) is separate from archiving, so archiving never loses information.
 - **A real audit trail.** Every create, edit, archive and restore writes a history entry in the same database transaction as the change, recording who, when, and old → new values.
@@ -62,7 +62,7 @@ The work ran from 2026-12-03 to 2026-12-10 in 30 merged pull requests, each with
 
 ![CSV import preview with valid and invalid rows](screenshots/05-import-preview.png)
 
-- **An assistant that proposes, never acts.** Type "mark riversidedental.example as active" and it shows exactly one change, current → proposed, to confirm or cancel.
+- **An assistant that proposes, never acts.** Type "mark ridgewaydental.example as active" and it shows exactly one change, current → proposed, to confirm or cancel.
 
 ![Assistant proposal showing current and proposed values](screenshots/06-assistant-proposal.png)
 
@@ -125,7 +125,7 @@ One Next.js application, no separate backend. Every request takes the same path:
 
 ## 7. Quality and evidence
 
-- **Tests:** 327 Vitest tests in 36 files (unit tests for pure rules, and database tests against a separate test database for isolation, transactions, rollbacks and races), all passing on 2026-12-10; 30 Playwright end-to-end tests in 9 files covering the main journeys, including replaying a captured confirm request to prove it can't be applied twice. All run in GitHub Actions on every pull request.
+- **Tests:** 342 Vitest tests in 38 files (unit tests for pure rules, and database tests against a separate test database for isolation, transactions, rollbacks and races), all passing on 2026-12-14; 35 Playwright end-to-end tests in 10 files covering the main journeys, including replaying a captured confirm request to prove it can't be applied twice. All run in GitHub Actions on every pull request.
 - **Three separate databases** (development, test, production). Test tooling refuses to run if it points at the development database.
 - **Gate reviews with evidence:** [Gate C](gate-c-review.md) maps every assistant entry point to the code and tests that protect it. [Gate D](gate-d-review.md) covers secrets (git history, the browser bundle and logs scanned), dependencies, production configuration, a fresh-clone setup test, and a full production smoke test.
 - **Logs without personal data:** they record ids and error codes, never request text, emails or keys.
@@ -136,6 +136,7 @@ What was delivered:
 
 - A deployed, publicly usable application covering all eight MVP capabilities, plus restore and the AI assistant.
 - Setup instructions that a fresh clone on a second machine followed word for word, with every test passing.
+- After Gate E, a UI refresh (Milestone 7): a sidebar app shell with a drawer on small screens, a dashboard that starts with what needs attention, a denser asset list and a record-style detail page, with no change to permissions or business rules.
 - Measured assistant performance on the real model: about 2,100 input and 60 output tokens per request, under 2 seconds, about $0.00024 per request.
 
 What I don't claim: this was not used by a real agency, so there are no measured business outcomes. The intended benefits are a single trusted list of assets, clear ownership, an answer to "who changed what, when", and faster onboarding of existing spreadsheets, safely.
@@ -153,7 +154,7 @@ What I don't claim: this was not used by a real agency, so there are no measured
 2. Invitations and multi-member workspaces.
 3. Bulk assistant actions with per-item review.
 4. Per-IP rate limits for the public demo.
-5. The sidebar layout from the design specification.
+5. A command bar for quick navigation and the assistant.
 
 ## 10. What I learned
 

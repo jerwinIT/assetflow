@@ -122,13 +122,16 @@ Mapping of the `AssetStatus` enum (Theme setup, `src/components/status-pill.tsx`
 | `INACTIVE` | Inactive | Archived style (grey): inactive is not necessarily a problem |
 | `archivedAt` set | Archived | Archived |
 
+Every pill starts with a small dot in its own text color (Task 7.3); the label stays, so color is still not the only signal.
+
 The red "Expired / problem" row is unused until a status needs it.
 
 ## 6. Application layout and data display
 
 The portfolio's pinned scroll sections, reveal-on-scroll animations, and profile column are portfolio-specific and are NOT used here.
 
-- **App shell:** a left sidebar (`--sidebar` background, right border `--line`) with navigation, and a main area on `--ink`. Below 1024px the sidebar becomes a slide-in drawer (focus trapped, closes on Escape, focus returns to the opener).
+- **App shell:** a left sidebar (`--sidebar` background, right border `--line`) with navigation, and a main area on `--ink`. Below 1024px the sidebar becomes a slide-in drawer (focus trapped, closes on Escape, focus returns to the opener). Sidebar order: wordmark, workspace name and role (mono label), the Main navigation (icon and label; the current page on `--raised` in `--mint` with a 2px teal left edge), then the user's name and email and a quiet Sign out at the bottom.
+- **Page area:** every app page uses the same centered area (`max-w-6xl`, `px-4 py-10`, `sm:px-8`), so page titles line up from screen to screen. Narrower content (forms, the assistant) sits in a left-aligned `max-w-4xl` column inside it, never in a narrower centered page. Not-found and error states use the same area, aligned like a page title.
 - **Page header:** optional mint kicker, page title, one-line `--muted` description, primary action on the right.
 - **Cards and panels:** `--raised`, radius 12px, 1px inset `--line` border. Active or selected items get a teal edge (`inset 0 0 0 1px var(--teal)`).
 - **Tables (asset list):**
@@ -139,7 +142,11 @@ The portfolio's pinned scroll sections, reveal-on-scroll animations, and profile
   - Empty, loading, and error states are designed, not left blank: a calm `--muted` message and one clear action.
 - **Key/value lists** (asset detail page): the portfolio's `.kv` pattern, with a `--muted` term column and hairline rules.
 - **Activity history:** mono timestamps, a hairline vertical rule, actor and change in the sans, old to new values in mono.
-- **Dashboard counts:** large mono tabular numbers (`--fs-xl`) on `--raised` cards, with `--muted` labels. Simple bars only, in `--teal`.
+- **Dashboard counts:** large mono tabular numbers (`--fs-xl`) on `--raised` cards, with `--muted` labels. Simple bars only, in `--teal`. A counts strip (Total, then one tile per status with its pill) leads the dashboard; every tile links to the list with that filter.
+- **Attention panel:** a `--raised` panel with a mono-label header and an optional "View all N" link in `--mint`; rows separated by `--line` rules (name in the sans, domain in mono below it; assignee and date on the right), whole row a link with `--raised-2` hover. When empty, one calm `--muted` line.
+- **Filter bar:** one row from 1024px (search, then selects with screen-reader-only labels), wrapping below. It stays a GET form with a visible quiet Apply; with JavaScript a select applies on change and search on Enter.
+- **People and categories in rows:** assignee initials in a small round `--raised-2` chip with a `--line` hairline (mono, about 0.65rem) next to the name; a category line icon next to the category label. Both are decorative next to the text, never instead of it.
+- **Activity timeline:** one small round icon per action (created, edited, archived, restored) on the hairline rule.
 - **Icons:** inline SVG line icons, `stroke: currentColor`, stroke width 1.8, round caps and joins. `--muted` normally, `--mint` when active.
 
 ## 7. Motion and accessibility
