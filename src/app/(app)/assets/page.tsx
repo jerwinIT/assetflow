@@ -4,6 +4,8 @@ import { Suspense, type ReactNode } from "react";
 
 import { AssetListFilters } from "@/components/assets/asset-list-filters";
 import { AssetListPagination } from "@/components/assets/asset-list-pagination";
+import { CategoryIcon } from "@/components/assets/category-icon";
+import { PersonInitials } from "@/components/person-initials";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -30,7 +32,7 @@ export const metadata: Metadata = { title: "Assets · AssetFlow" };
 // can be found and restored). Load failures go to (app)/error.tsx.
 export default function AssetsPage({ searchParams }: PageProps<"/assets">) {
   return (
-    <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-10 sm:px-8">
+    <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10 sm:px-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <p className="kicker">Workspace</p>
@@ -58,7 +60,7 @@ async function AssetList({ searchParams }: Pick<PageProps<"/assets">, "searchPar
   // No assets in this view at all: no filter bar, just a prompt.
   if (result.total === 0 && !hasActiveFilters(query)) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <ViewSwitch query={query} />
         {query.view === "archived" ? (
           <EmptyPanel
@@ -78,7 +80,7 @@ async function AssetList({ searchParams }: Pick<PageProps<"/assets">, "searchPar
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <ViewSwitch query={query} />
       <AssetListFilters key={assetListHref(query)} query={query} members={members} />
       <Results query={query} result={result} />
@@ -155,16 +157,44 @@ function Results({ query, result }: { query: AssetListQuery; result: AssetListPa
             {result.items.map((asset) => (
               <TableRow key={asset.id} className="border-border hover:bg-raised-2">
                 <TableCell className="font-medium">
-                  <Link href={`/assets/${asset.id}`} className="hover:underline">
+                  {/* Long names and domains are cut with an ellipsis (full text in the title and on
+                      the detail page) so the denser row fits without scrolling at desktop widths. */}
+                  <Link
+                    href={`/assets/${asset.id}`}
+                    title={asset.name}
+                    className="block max-w-[16rem] truncate hover:underline"
+                  >
                     {asset.name}
                   </Link>
                 </TableCell>
-                <TableCell className="font-mono text-muted-foreground">{asset.domain ?? "—"}</TableCell>
-                <TableCell>{CATEGORY_LABEL[asset.category]}</TableCell>
+                <TableCell className="font-mono text-muted-foreground">
+                  {asset.domain ? (
+                    <span title={asset.domain} className="block max-w-[14rem] truncate">
+                      {asset.domain}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell>
+                  <span className="inline-flex items-center gap-2">
+                    <CategoryIcon category={asset.category} className="size-4 text-muted-foreground" />
+                    {CATEGORY_LABEL[asset.category]}
+                  </span>
+                </TableCell>
                 <TableCell>
                   <StatusPill status={asset.status} />
                 </TableCell>
-                <TableCell className="text-muted-foreground">{asset.assignee?.name ?? "Unassigned"}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {asset.assignee ? (
+                    <span className="inline-flex items-center gap-2">
+                      <PersonInitials name={asset.assignee.name} />
+                      {asset.assignee.name}
+                    </span>
+                  ) : (
+                    "Unassigned"
+                  )}
+                </TableCell>
                 <TableCell className="font-mono text-muted-foreground tabular-nums">
                   {formatDate(asset.updatedAt)}
                 </TableCell>
