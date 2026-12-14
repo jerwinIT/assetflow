@@ -4,6 +4,19 @@ Add a new entry at the top at the end of every work session. Be honest: do not m
 
 ---
 
+## 2026-12-14 (Milestone 7 sign-off)
+
+| Field | Notes |
+| --- | --- |
+| Milestone / task | Milestone 7 close: production smoke check and GitHub images |
+| What I completed | Production smoke check passed in a synthetic workspace (one synthetic asset created for the detail page); README images on GitHub match the retaken files. Milestone 7 review ticked and closed. |
+| What I tested | Production: dashboard, list, detail, import, assistant, new asset, not found; no console errors, no sideways scroll. GitHub contents API sizes equal the local files. |
+| What is still broken / uncertain | Nothing new. Known maintenance: F4 before any new migration, F1 recheck on the next Prisma 7.x patch. |
+| Ideas parked | None new |
+| Next exact task | DomainOps, in its own repository (plan first) |
+
+---
+
 ## 2026-12-14 (Task 7.5)
 
 | Field | Notes |
